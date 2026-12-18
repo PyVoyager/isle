@@ -199,9 +199,9 @@ function waitsWhileAway(alert) {
 /** Builds the island a part at a time, then decides what it shows until `destroy`. */
 export class Controller {
     /** Starts building on idle; nothing shows until `_buildIsland`. */
-    constructor(extension, {deciding = null, resultsTarget = null} = {}) {
+    constructor(extension, {handoff = null} = {}) {
         this._extension = extension;
-        this._pendingDeciding = deciding;
+        this._pendingHandoff = handoff;
         this._settings = extension.getSettings();
         // Before any view shows a time: 24 or 12 hours, or as GNOME's clock (Settings → Appearance → Clock).
         Format.setClockFormat(this._settings.get_string('clock-format'), this._settings.get_boolean('clock-meridiem'),
@@ -209,7 +209,7 @@ export class Controller {
         this._daemon = new Daemon();
         // Shared across live language reloads so an in-flight batch's Results reach the active daemon,
         // and bumped when isled restarts so stale batches cannot answer a new request's step.
-        this._resultsTarget = resultsTarget ?? deciding?.resultsTarget ?? {daemon: this._daemon, generation: 0};
+        this._resultsTarget = handoff?.resultsTarget ?? {daemon: this._daemon, generation: 0};
         this._resultsTarget.daemon = this._daemon;
         // Heard once everything listening is built (see `_connectAll`).
         this._daemon.hold();
@@ -461,7 +461,7 @@ export class Controller {
         if (this._island.hovered)
             this._onHoverChanged();
         this._render();
-        this._restoreDeciding();
+        this._restoreReloadState();
         this._later('warm', WARM_START_MS, () => this._warmUp(true));
         this._daemon.release();
     }
@@ -3573,28 +3573,23 @@ export class Controller {
             this._askInAlert(action);
     }
 
-    /** Shared Results target handed across live language reloads. */
-    get resultsTarget() {
-        return this._resultsTarget;
-    }
-
-    /** Hands over a pending command confirmation so a live reload keeps it waiting. */
-    takeDeciding() {
-        if (this._pendingDeciding) {
-            const pending = this._pendingDeciding;
-            this._pendingDeciding = null;
-            return pending;
+    /** Hands over in-flight assistant batch state and any pending confirmation across a live reload. */
+    takeReloadState() {
+        if (this._pendingHandoff) {
+            const handoff = this._pendingHandoff;
+            this._pendingHandoff = null;
+            return handoff;
         }
         const entry = this._deciding;
-        if (!entry)
-            return null;
-        this._deciding = null;
-        this._cancel('decide');
-        this._withdrawAlert(`task-ask:${entry.action.id}`);
+        let deciding = null;
+        if (entry) {
+            this._deciding = null;
+            this._cancel('decide');
+            this._withdrawAlert(`task-ask:${entry.action.id}`);
+            deciding = {action: entry.action, resolve: entry.resolve, deadline: entry.deadline};
+        }
         return {
-            action: entry.action,
-            resolve: entry.resolve,
-            deadline: entry.deadline,
+            deciding,
             resultsTarget: this._resultsTarget,
             assistantSeen: this._assistantSeen,
             voiceInBackground: this._voiceInBackground || this._voiceOpen,
@@ -3603,21 +3598,24 @@ export class Controller {
         };
     }
 
-    _restoreDeciding() {
-        const pending = this._pendingDeciding;
-        this._pendingDeciding = null;
-        if (!pending)
+    _restoreReloadState() {
+        const handoff = this._pendingHandoff;
+        this._pendingHandoff = null;
+        if (!handoff)
             return;
-        this._assistantSeen = pending.assistantSeen;
-        this._voiceInBackground = pending.voiceInBackground;
-        this._voiceTurn = pending.voiceTurn;
-        this._voiceStep = pending.voiceStep;
-        const remainingMs = Math.max(0, Math.ceil((pending.deadline - GLib.get_monotonic_time()) / 1000));
+        this._assistantSeen = handoff.assistantSeen;
+        this._voiceInBackground = handoff.voiceInBackground;
+        this._voiceTurn = handoff.voiceTurn;
+        this._voiceStep = handoff.voiceStep;
+        if (!handoff.deciding)
+            return;
+        const {action, resolve, deadline} = handoff.deciding;
+        const remainingMs = Math.max(0, Math.ceil((deadline - GLib.get_monotonic_time()) / 1000));
         if (remainingMs <= 0) {
-            pending.resolve('unanswered');
+            resolve('unanswered');
             return;
         }
-        this._installDeciding(pending.action, pending.resolve, remainingMs);
+        this._installDeciding(action, resolve, remainingMs);
     }
 
     /** Run or Deny for the command, as an alert while the island is closed. */
@@ -4004,9 +4002,9 @@ export class Controller {
             this._resultsTarget.daemon = null;
         if (!keepOperations)
             stopPending();
-        if (this._pendingDeciding) {
-            this._pendingDeciding.resolve(false);
-            this._pendingDeciding = null;
+        if (this._pendingHandoff?.deciding) {
+            this._pendingHandoff.deciding.resolve(false);
+            this._pendingHandoff = null;
         }
         if (this._primaryChanged)
             global.display.get_selection().disconnect(this._primaryChanged);
