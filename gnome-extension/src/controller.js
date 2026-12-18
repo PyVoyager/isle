@@ -3578,7 +3578,15 @@ export class Controller {
         this._deciding = null;
         this._cancel('decide');
         this._withdrawAlert(`task-ask:${entry.action.id}`);
-        return {action: entry.action, resolve: entry.resolve, deadline: entry.deadline};
+        return {
+            action: entry.action,
+            resolve: entry.resolve,
+            deadline: entry.deadline,
+            assistantSeen: this._assistantSeen,
+            voiceInBackground: this._voiceInBackground || this._voiceOpen,
+            voiceTurn: this._voiceTurn,
+            voiceStep: this._voiceStep,
+        };
     }
 
     _restoreDeciding() {
@@ -3586,6 +3594,10 @@ export class Controller {
         this._pendingDeciding = null;
         if (!pending)
             return;
+        this._assistantSeen = pending.assistantSeen;
+        this._voiceInBackground = pending.voiceInBackground;
+        this._voiceTurn = pending.voiceTurn;
+        this._voiceStep = pending.voiceStep;
         const remainingMs = Math.max(0, Math.ceil((pending.deadline - GLib.get_monotonic_time()) / 1000));
         if (remainingMs <= 0) {
             pending.resolve('unanswered');
