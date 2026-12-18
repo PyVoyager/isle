@@ -31,7 +31,7 @@ const inRust = text => new RegExp(text.split(/\{\w+\}/).map(part => part.replace
 const COMPOSED = {
     'Searching your files for “{term}”…': ['Searching {place} for “{term}”…', 'your files'],
     'Searching your files…': ['Searching {place}…', 'your files'],
-    'Reading a page…': ['Reading {name}…', 'a page'],
+    'Reading a page…': ['Reading {file}…', 'a page'],
 };
 
 test('each of isled\'s texts is still in its code as the island knows it', () => {

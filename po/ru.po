@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Isle\n"
 "Report-Msgid-Bugs-To: https://github.com/zickrian/isle/issues\n"
-"POT-Creation-Date: 2026-12-18 01:35-0500\n"
+"POT-Creation-Date: 2026-12-19 00:35+0500\n"
 "PO-Revision-Date: 2026-11-13 22:00+0000\n"
 "Last-Translator: Isle contributors\n"
 "Language-Team: Russian\n"
@@ -12,7 +12,8 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
 #: gnome-extension/prefs.js:112
 #, no-javascript-format
@@ -46,8 +47,11 @@ msgstr "Скопировать отчёт об ошибке"
 
 #: gnome-extension/prefs.js:137
 #, no-javascript-format
-msgid "What’s installed, what works, and recent activity, ready to paste into a report"
-msgstr "Что установлено, что работает и недавние события — готово для вставки в отчёт"
+msgid ""
+"What’s installed, what works, and recent activity, ready to paste into a "
+"report"
+msgstr ""
+"Что установлено, что работает и недавние события — готово для вставки в отчёт"
 
 #: gnome-extension/prefs.js:144 gnome-extension/src/alerts.js:708
 #: gnome-extension/src/expanded.js:260
@@ -72,8 +76,12 @@ msgstr "Сбросить все настройки Isle?"
 
 #: gnome-extension/prefs.js:149
 #, no-javascript-format
-msgid "Every option goes back to its default. Your tasks, events, clipboard history and files stay."
-msgstr "Все параметры вернутся к значениям по умолчанию. Задачи, события, история буфера обмена и файлы сохранятся."
+msgid ""
+"Every option goes back to its default. Your tasks, events, clipboard history "
+"and files stay."
+msgstr ""
+"Все параметры вернутся к значениям по умолчанию. Задачи, события, история "
+"буфера обмена и файлы сохранятся."
 
 #: gnome-extension/prefs.js:150
 #, no-javascript-format
@@ -95,13 +103,24 @@ msgstr "Показать"
 
 #: gnome-extension/prefs.js:178
 #, no-javascript-format
-msgid "How much of your plans' limits is used, on a Usage page in the open island, with a warning as one nears its end. Found from the apps you are signed in to; nothing else to set up."
-msgstr "Сколько израсходовано из лимитов ваших тарифов — на странице «Лимиты» в открытом острове, с предупреждением, когда лимит подходит к концу. Данные берутся из приложений, в которые вы вошли; больше ничего настраивать не нужно."
+msgid ""
+"How much of your plans' limits is used, on a Usage page in the open island, "
+"with a warning as one nears its end. Found from the apps you are signed in "
+"to; nothing else to set up."
+msgstr ""
+"Сколько израсходовано из лимитов ваших тарифов — на странице «Лимиты» в "
+"открытом острове, с предупреждением, когда лимит подходит к концу. Данные "
+"берутся из приложений, в которые вы вошли; больше ничего настраивать не "
+"нужно."
 
 #: gnome-extension/prefs.js:179
 #, no-javascript-format
-msgid "Sign in to Claude Code, Codex, Grok, Antigravity, OpenCode or Qwen Code and your plan shows up here."
-msgstr "Войдите в Claude Code, Codex, Grok, Antigravity, OpenCode или Qwen Code — тариф появится здесь."
+msgid ""
+"Sign in to Claude Code, Codex, Grok, Antigravity, OpenCode or Qwen Code and "
+"your plan shows up here."
+msgstr ""
+"Войдите в Claude Code, Codex, Grok, Antigravity, OpenCode или Qwen Code — "
+"тариф появится здесь."
 
 #: gnome-extension/prefs.js:181
 #, no-javascript-format
@@ -170,8 +189,14 @@ msgstr "Голосовой ассистент"
 
 #: gnome-extension/prefs.js:235
 #, no-javascript-format
-msgid "Press the shortcut (or the ✦ in the open island) and speak. Speech is recognised on this computer (Set up downloads it, once); the request goes to the AI you pick, with your own sign-in and plan."
-msgstr "Нажмите сочетание клавиш (или ✦ в открытом острове) и говорите. Речь распознаётся на этом компьютере (кнопка «Настроить» один раз скачивает модель); запрос уходит выбранному вами ИИ — с вашим входом и вашим тарифом."
+msgid ""
+"Press the shortcut (or the ✦ in the open island) and speak. Speech is "
+"recognised on this computer (Set up downloads it, once); the request goes to "
+"the AI you pick, with your own sign-in and plan."
+msgstr ""
+"Нажмите сочетание клавиш (или ✦ в открытом острове) и говорите. Речь "
+"распознаётся на этом компьютере (кнопка «Настроить» один раз скачивает "
+"модель); запрос уходит выбранному вами ИИ — с вашим входом и вашим тарифом."
 
 #: gnome-extension/prefs.js:237 gnome-extension/prefs.js:1212
 #, no-javascript-format
@@ -181,7 +206,9 @@ msgstr "ИИ-ассистент"
 #: gnome-extension/prefs.js:238
 #, no-javascript-format
 msgid "The shortcut and the ✦ in the open island. Off: Isle never asks an AI"
-msgstr "Сочетание клавиш и ✦ в открытом острове. Если выключено, Isle никогда не обращается к ИИ"
+msgstr ""
+"Сочетание клавиш и ✦ в открытом острове. Если выключено, Isle никогда не "
+"обращается к ИИ"
 
 #: gnome-extension/prefs.js:239
 #, no-javascript-format
@@ -205,8 +232,12 @@ msgstr "Отвечает с вашим входом; действия выпол
 
 #: gnome-extension/prefs.js:248
 #, no-javascript-format
-msgid "Install Claude Code, Codex, Grok, opencode, Pi or Antigravity (agy), and sign in"
-msgstr "Установите Claude Code, Codex, Grok, opencode, Pi или Antigravity (agy) и войдите"
+msgid ""
+"Install Claude Code, Codex, Grok, opencode, Pi or Antigravity (agy), and "
+"sign in"
+msgstr ""
+"Установите Claude Code, Codex, Grok, opencode, Pi или Antigravity (agy) и "
+"войдите"
 
 #: gnome-extension/prefs.js:249
 #, no-javascript-format
@@ -365,8 +396,12 @@ msgstr "Очистить разговор?"
 
 #: gnome-extension/prefs.js:356
 #, no-javascript-format
-msgid "The assistant starts afresh; what was said is deleted here and from the AI's own history on this computer."
-msgstr "Ассистент начнёт с чистого листа; всё сказанное удалится здесь и из собственной истории ИИ на этом компьютере."
+msgid ""
+"The assistant starts afresh; what was said is deleted here and from the AI's "
+"own history on this computer."
+msgstr ""
+"Ассистент начнёт с чистого листа; всё сказанное удалится здесь и из "
+"собственной истории ИИ на этом компьютере."
 
 #: gnome-extension/prefs.js:357 gnome-extension/prefs.js:1407
 #: gnome-extension/prefs.js:2060 gnome-extension/src/pages/notifications.js:97
@@ -381,8 +416,12 @@ msgstr "Использовать выделенный текст"
 
 #: gnome-extension/prefs.js:362
 #, no-javascript-format
-msgid "Send the text you have selected, so the AI can work on it; never from terminals or password managers"
-msgstr "Отправлять выделенный текст, чтобы ИИ мог с ним работать; никогда — из терминалов и менеджеров паролей"
+msgid ""
+"Send the text you have selected, so the AI can work on it; never from "
+"terminals or password managers"
+msgstr ""
+"Отправлять выделенный текст, чтобы ИИ мог с ним работать; никогда — из "
+"терминалов и менеджеров паролей"
 
 #: gnome-extension/prefs.js:363
 #, no-javascript-format
@@ -401,8 +440,19 @@ msgstr "Об ИИ"
 
 #: gnome-extension/prefs.js:376
 #, no-javascript-format
-msgid "Claude Code and Codex answer within your Claude or ChatGPT plan's limits; opencode and Pi with the providers you signed in to in them (Pi searches no web). Antigravity's terms bar third-party tools from its service; Isle only runs the official agy app, but use it at your own risk. Each is kept to answering: commands and file changes go through Isle, which asks you first."
-msgstr "Claude Code и Codex отвечают в пределах вашего тарифа Claude или ChatGPT; opencode и Pi — через провайдеров, в которые вы вошли (Pi не ищет в сети). Условия Antigravity запрещают сторонние инструменты; Isle запускает только официальное приложение agy, но используйте его на свой риск. ИИ только отвечает: команды и изменения файлов идут через Isle, который сначала спрашивает вас."
+msgid ""
+"Claude Code and Codex answer within your Claude or ChatGPT plan's limits; "
+"opencode and Pi with the providers you signed in to in them (Pi searches no "
+"web). Antigravity's terms bar third-party tools from its service; Isle only "
+"runs the official agy app, but use it at your own risk. Each is kept to "
+"answering: commands and file changes go through Isle, which asks you first."
+msgstr ""
+"Claude Code и Codex отвечают в пределах вашего тарифа Claude или ChatGPT; "
+"opencode и Pi — через провайдеров, в которые вы вошли (Pi не ищет в сети). "
+"Условия Antigravity запрещают сторонние инструменты; Isle запускает только "
+"официальное приложение agy, но используйте его на свой риск. ИИ только "
+"отвечает: команды и изменения файлов идут через Isle, который сначала "
+"спрашивает вас."
 
 #: gnome-extension/prefs.js:388
 #, no-javascript-format
@@ -423,8 +473,10 @@ msgstr "Уведомления"
 
 #: gnome-extension/prefs.js:407
 #, no-javascript-format
-msgid "Apps’ notifications in the island, with their buttons, as GNOME shows them"
-msgstr "Уведомления приложений в острове, с их кнопками, как их показывает GNOME"
+msgid ""
+"Apps’ notifications in the island, with their buttons, as GNOME shows them"
+msgstr ""
+"Уведомления приложений в острове, с их кнопками, как их показывает GNOME"
 
 #: gnome-extension/prefs.js:410
 #, no-javascript-format
@@ -433,8 +485,11 @@ msgstr "Показывать"
 
 #: gnome-extension/prefs.js:411
 #, no-javascript-format
-msgid "How long an app’s notification stays in the island; the pointer on it holds it"
-msgstr "Сколько уведомление приложения остаётся в островке; курсор удерживает его"
+msgid ""
+"How long an app’s notification stays in the island; the pointer on it holds "
+"it"
+msgstr ""
+"Сколько уведомление приложения остаётся в островке; курсор удерживает его"
 
 #: gnome-extension/prefs.js:412
 #, no-javascript-format
@@ -448,8 +503,12 @@ msgstr "Поверх полноэкранных приложений"
 
 #: gnome-extension/prefs.js:417
 #, no-javascript-format
-msgid "Alerts show over a video or game, then hide again; off, they wait until it leaves full screen"
-msgstr "Уведомления показываются поверх видео или игры и снова скрываются; если выключено, ждут выхода из полноэкранного режима"
+msgid ""
+"Alerts show over a video or game, then hide again; off, they wait until it "
+"leaves full screen"
+msgstr ""
+"Уведомления показываются поверх видео или игры и снова скрываются; если "
+"выключено, ждут выхода из полноэкранного режима"
 
 #: gnome-extension/prefs.js:418
 #, no-javascript-format
@@ -458,7 +517,9 @@ msgstr "Высокая страница"
 
 #: gnome-extension/prefs.js:419
 #, no-javascript-format
-msgid "The Notifications page opens taller than the others, by up to three notifications"
+msgid ""
+"The Notifications page opens taller than the others, by up to three "
+"notifications"
 msgstr "Страница уведомлений открывается выше остальных — до трёх уведомлений"
 
 #: gnome-extension/prefs.js:420
@@ -468,8 +529,12 @@ msgstr "Только по высоте содержимого"
 
 #: gnome-extension/prefs.js:421
 #, no-javascript-format
-msgid "The taller page grows with the notifications there are; off, it is always at its tallest"
-msgstr "Высокая страница подстраивается под число уведомлений; если выключено — всегда максимальной высоты"
+msgid ""
+"The taller page grows with the notifications there are; off, it is always at "
+"its tallest"
+msgstr ""
+"Высокая страница подстраивается под число уведомлений; если выключено — "
+"всегда максимальной высоты"
 
 #: gnome-extension/prefs.js:426 gnome-extension/src/expanded.js:50
 #, no-javascript-format
@@ -569,8 +634,10 @@ msgstr "Тексты также с NetEase"
 
 #: gnome-extension/prefs.js:444
 #, no-javascript-format
-msgid "When LRCLIB has none; sends the song’s title and artist to music.163.com"
-msgstr "Когда нет на LRCLIB; отправляет название и исполнителя на music.163.com"
+msgid ""
+"When LRCLIB has none; sends the song’s title and artist to music.163.com"
+msgstr ""
+"Когда нет на LRCLIB; отправляет название и исполнителя на music.163.com"
 
 #: gnome-extension/prefs.js:450
 #, no-javascript-format
@@ -585,7 +652,9 @@ msgstr "События календаря"
 #: gnome-extension/prefs.js:452
 #, no-javascript-format
 msgid "Before each event with a time, with Join for a Meet, Zoom or Teams link"
-msgstr "Перед каждым событием со временем; с кнопкой «Подключиться» для ссылок Meet, Zoom и Teams"
+msgstr ""
+"Перед каждым событием со временем; с кнопкой «Подключиться» для ссылок Meet, "
+"Zoom и Teams"
 
 #: gnome-extension/prefs.js:453
 #, no-javascript-format
@@ -615,7 +684,8 @@ msgstr "Звонки"
 #: gnome-extension/prefs.js:461
 #, no-javascript-format
 msgid "WhatsApp, Telegram, Meet and other calls, in any app or browser."
-msgstr "WhatsApp, Telegram, Meet и другие звонки — в любом приложении или браузере."
+msgstr ""
+"WhatsApp, Telegram, Meet и другие звонки — в любом приложении или браузере."
 
 #: gnome-extension/prefs.js:463
 #, no-javascript-format
@@ -644,13 +714,22 @@ msgstr "ИИ-агенты"
 
 #: gnome-extension/prefs.js:475
 #, no-javascript-format
-msgid "Answer your coding agents from the island when they ask, and know when they are done. On by default; off, Isle stops getting that agent's alerts."
-msgstr "Отвечайте ИИ-агентам для программирования прямо из острова, когда они спрашивают, и узнавайте, когда они закончили. Включено по умолчанию; если выключить, Isle перестанет получать оповещения этого агента."
+msgid ""
+"Answer your coding agents from the island when they ask, and know when they "
+"are done. On by default; off, Isle stops getting that agent's alerts."
+msgstr ""
+"Отвечайте ИИ-агентам для программирования прямо из острова, когда они "
+"спрашивают, и узнавайте, когда они закончили. Включено по умолчанию; если "
+"выключить, Isle перестанет получать оповещения этого агента."
 
 #: gnome-extension/prefs.js:483
 #, no-javascript-format
-msgid "Not connected: Isle could not add itself to {title}’s settings. It connects once they are fixed"
-msgstr "Не подключено: Isle не смог добавить себя в настройки {title}. Подключится после исправления"
+msgid ""
+"Not connected: Isle could not add itself to {title}’s settings. It connects "
+"once they are fixed"
+msgstr ""
+"Не подключено: Isle не смог добавить себя в настройки {title}. Подключится "
+"после исправления"
 
 #: gnome-extension/prefs.js:497 gnome-extension/src/pages/shelf.js:25
 #, no-javascript-format
@@ -669,8 +748,12 @@ msgstr "Вести историю буфера обмена"
 
 #: gnome-extension/prefs.js:501
 #, no-javascript-format
-msgid "Text, links, images and files you copy. Passwords from password managers are never kept."
-msgstr "Текст, ссылки, изображения и файлы, которые вы копируете. Пароли из менеджеров паролей никогда не сохраняются."
+msgid ""
+"Text, links, images and files you copy. Passwords from password managers are "
+"never kept."
+msgstr ""
+"Текст, ссылки, изображения и файлы, которые вы копируете. Пароли из "
+"менеджеров паролей никогда не сохраняются."
 
 #: gnome-extension/prefs.js:514
 #, no-javascript-format
@@ -679,13 +762,18 @@ msgstr "Выключено, пока отключена вкладка «Пол�
 
 #: gnome-extension/prefs.js:515
 #, no-javascript-format
-msgid "{shortcut} opens it (Shortcuts, above). Everything stays on this computer."
-msgstr "Открывается по {shortcut} (Горячие клавиши выше). Всё остаётся на этом компьютере."
+msgid ""
+"{shortcut} opens it (Shortcuts, above). Everything stays on this computer."
+msgstr ""
+"Открывается по {shortcut} (Горячие клавиши выше). Всё остаётся на этом "
+"компьютере."
 
 #: gnome-extension/prefs.js:516
 #, no-javascript-format
-msgid "No shortcut opens it (Shortcuts, above). Everything stays on this computer."
-msgstr "Сочетание не задано (Горячие клавиши выше). Всё остаётся на этом компьютере."
+msgid ""
+"No shortcut opens it (Shortcuts, above). Everything stays on this computer."
+msgstr ""
+"Сочетание не задано (Горячие клавиши выше). Всё остаётся на этом компьютере."
 
 #: gnome-extension/prefs.js:524
 #, no-javascript-format
@@ -810,8 +898,10 @@ msgstr "Размер"
 
 #: gnome-extension/prefs.js:566
 #, no-javascript-format
-msgid "The island, closed and open: larger type and signs, a taller bar round it"
-msgstr "Островок в закрытом и открытом виде: крупнее шрифт и значки, выше панель"
+msgid ""
+"The island, closed and open: larger type and signs, a taller bar round it"
+msgstr ""
+"Островок в закрытом и открытом виде: крупнее шрифт и значки, выше панель"
 
 #: gnome-extension/prefs.js:567
 #, no-javascript-format
@@ -901,7 +991,8 @@ msgstr "Часы в островке"
 #: gnome-extension/prefs.js:611
 #, no-javascript-format
 msgid "Turn off for an empty island; the open island still shows the time"
-msgstr "Выключите, чтобы скрыть часы на закрытом островке; в открытом они останутся"
+msgstr ""
+"Выключите, чтобы скрыть часы на закрытом островке; в открытом они останутся"
 
 #: gnome-extension/prefs.js:612
 #, no-javascript-format
@@ -911,7 +1002,8 @@ msgstr "Показывать дату"
 #: gnome-extension/prefs.js:612
 #, no-javascript-format
 msgid "The day beside the time on the closed island, as “Fri 6”"
-msgstr "День недели и число рядом с часами на свёрнутом острове, например «Пт 6»"
+msgstr ""
+"День недели и число рядом с часами на свёрнутом острове, например «Пт 6»"
 
 #: gnome-extension/prefs.js:615
 #, no-javascript-format
@@ -930,8 +1022,12 @@ msgstr "Часы на верхней панели"
 
 #: gnome-extension/prefs.js:618
 #, no-javascript-format
-msgid "An extra clock at the left or right end of the bar. Click it to open the calendar"
-msgstr "Дополнительные часы слева или справа на панели. Нажмите, чтобы открыть календарь"
+msgid ""
+"An extra clock at the left or right end of the bar. Click it to open the "
+"calendar"
+msgstr ""
+"Дополнительные часы слева или справа на панели. Нажмите, чтобы открыть "
+"календарь"
 
 #: gnome-extension/prefs.js:619 gnome-extension/prefs.js:640
 #: gnome-extension/prefs.js:1150 gnome-extension/prefs.js:1924
@@ -1000,8 +1096,12 @@ msgstr "Автоскрытие"
 
 #: gnome-extension/prefs.js:639
 #, no-javascript-format
-msgid "Hide the closed island; alerts still show, and pointing at its place brings it back"
-msgstr "Скрывать свёрнутый остров; уведомления по-прежнему видны, а наведение курсора возвращает его"
+msgid ""
+"Hide the closed island; alerts still show, and pointing at its place brings "
+"it back"
+msgstr ""
+"Скрывать свёрнутый остров; уведомления по-прежнему видны, а наведение "
+"курсора возвращает его"
 
 #: gnome-extension/prefs.js:641 gnome-extension/src/alerts.js:619
 #, no-javascript-format
@@ -1036,8 +1136,12 @@ msgstr "Таймер"
 
 #: gnome-extension/prefs.js:682
 #, no-javascript-format
-msgid "Its lengths, sessions and what starts on its own are set on the Timer page, under More."
-msgstr "Длительность, сессии и автозапуск настраиваются на странице «Таймер» в разделе «Ещё»."
+msgid ""
+"Its lengths, sessions and what starts on its own are set on the Timer page, "
+"under More."
+msgstr ""
+"Длительность, сессии и автозапуск настраиваются на странице «Таймер» в "
+"разделе «Ещё»."
 
 #: gnome-extension/prefs.js:684
 #, no-javascript-format
@@ -1046,8 +1150,10 @@ msgstr "Режим «Не беспокоить» во время фокуса"
 
 #: gnome-extension/prefs.js:685
 #, no-javascript-format
-msgid "Silence notifications during focus sessions, and restore them afterwards"
-msgstr "Отключать уведомления на время сессий фокуса и включать их обратно после"
+msgid ""
+"Silence notifications during focus sessions, and restore them afterwards"
+msgstr ""
+"Отключать уведомления на время сессий фокуса и включать их обратно после"
 
 #: gnome-extension/prefs.js:757
 #, no-javascript-format
@@ -1122,12 +1228,17 @@ msgstr "Цвет свечения"
 #: gnome-extension/prefs.js:916
 #, no-javascript-format
 msgid "Allow, deny or always allow, and when it is done"
-msgstr "Разрешить, запретить или разрешать всегда, а также когда работа закончена"
+msgstr ""
+"Разрешить, запретить или разрешать всегда, а также когда работа закончена"
 
 #: gnome-extension/prefs.js:917
 #, no-javascript-format
-msgid "Allow or deny, and when it is done · in Codex, type /hooks once and allow Isle"
-msgstr "Разрешить или запретить, а также когда работа закончена · в Codex один раз введите /hooks и разрешите Isle"
+msgid ""
+"Allow or deny, and when it is done · in Codex, type /hooks once and allow "
+"Isle"
+msgstr ""
+"Разрешить или запретить, а также когда работа закончена · в Codex один раз "
+"введите /hooks и разрешите Isle"
 
 #: gnome-extension/prefs.js:936
 #, no-javascript-format
@@ -1213,8 +1324,11 @@ msgstr "Чёрная верхняя панель рядом с окнами"
 
 #: gnome-extension/prefs.js:1059
 #, no-javascript-format
-msgid "While a window reaches the top bar, maximized or tiled, the bar turns black"
-msgstr "Когда развёрнутое или прикреплённое окно касается верхней панели, она становится чёрной"
+msgid ""
+"While a window reaches the top bar, maximized or tiled, the bar turns black"
+msgstr ""
+"Когда развёрнутое или прикреплённое окно касается верхней панели, она "
+"становится чёрной"
 
 #: gnome-extension/prefs.js:1077 gnome-extension/src/expanded.js:40
 #, no-javascript-format
@@ -1224,7 +1338,8 @@ msgstr "Главная"
 #: gnome-extension/prefs.js:1077
 #, no-javascript-format
 msgid "The cards you pick under Home below; the island opens on it"
-msgstr "Карточки, выбранные в разделе «Главная» ниже; островок открывается на ней"
+msgstr ""
+"Карточки, выбранные в разделе «Главная» ниже; островок открывается на ней"
 
 #: gnome-extension/prefs.js:1078
 #, no-javascript-format
@@ -1234,7 +1349,9 @@ msgstr "Плеер и тексты песен, а также песня в за�
 #: gnome-extension/prefs.js:1079
 #, no-javascript-format
 msgid "The list to look back at, and its unread dot; alerts show either way"
-msgstr "Список для просмотра и точка непрочитанного; оповещения показываются в любом случае"
+msgstr ""
+"Список для просмотра и точка непрочитанного; оповещения показываются в любом "
+"случае"
 
 #: gnome-extension/prefs.js:1080
 #, no-javascript-format
@@ -1297,8 +1414,14 @@ msgstr "Комбинации клавиш"
 
 #: gnome-extension/prefs.js:1096
 #, no-javascript-format
-msgid "Open a page from anywhere; the same shortcut closes it. Super+V opens the Shelf’s clipboard or the Calendar: press it on either. In the open island, Ctrl+Tab and Ctrl+1–9 change pages."
-msgstr "Открывайте любую вкладку отовсюду; та же комбинация закрывает её. Super+V открывает буфер обмена Полки или Календарь: нажмите её в нужной строке. В раскрытом острове вкладки переключаются через Ctrl+Tab и Ctrl+1–9."
+msgid ""
+"Open a page from anywhere; the same shortcut closes it. Super+V opens the "
+"Shelf’s clipboard or the Calendar: press it on either. In the open island, "
+"Ctrl+Tab and Ctrl+1–9 change pages."
+msgstr ""
+"Открывайте любую вкладку отовсюду; та же комбинация закрывает её. Super+V "
+"открывает буфер обмена Полки или Календарь: нажмите её в нужной строке. В "
+"раскрытом острове вкладки переключаются через Ctrl+Tab и Ctrl+1–9."
 
 #: gnome-extension/prefs.js:1164
 #, no-javascript-format
@@ -1312,8 +1435,12 @@ msgstr "Вкладки"
 
 #: gnome-extension/prefs.js:1183
 #, no-javascript-format
-msgid "The open island’s tabs, top here is left there. Use the arrows to reorder them and the switches to hide the ones you don’t use."
-msgstr "Вкладки открытого островка: верхняя здесь будет слева там. Стрелками меняйте порядок, а переключателями скрывайте ненужные."
+msgid ""
+"The open island’s tabs, top here is left there. Use the arrows to reorder "
+"them and the switches to hide the ones you don’t use."
+msgstr ""
+"Вкладки открытого островка: верхняя здесь будет слева там. Стрелками меняйте "
+"порядок, а переключателями скрывайте ненужные."
 
 #: gnome-extension/prefs.js:1197
 #, no-javascript-format
@@ -1322,8 +1449,12 @@ msgstr "Время в каждом приложении; хранится на �
 
 #: gnome-extension/prefs.js:1200
 #, no-javascript-format
-msgid "Connected Bluetooth devices and their battery; its tab shows while one is connected"
-msgstr "Подключённые устройства Bluetooth и уровень их заряда; вкладка видна, пока подключено хотя бы одно"
+msgid ""
+"Connected Bluetooth devices and their battery; its tab shows while one is "
+"connected"
+msgstr ""
+"Подключённые устройства Bluetooth и уровень их заряда; вкладка видна, пока "
+"подключено хотя бы одно"
 
 #: gnome-extension/prefs.js:1202
 #, no-javascript-format
@@ -1332,8 +1463,11 @@ msgstr "Лимиты ваших тарифов ИИ и предупрежден�
 
 #: gnome-extension/prefs.js:1207
 #, no-javascript-format
-msgid "Sign in to an AI app (Claude Code, Codex, Grok, OpenCode…) to see your plan"
-msgstr "Войдите в AI-приложение (Claude Code, Codex, Grok, OpenCode…), чтобы увидеть тариф"
+msgid ""
+"Sign in to an AI app (Claude Code, Codex, Grok, OpenCode…) to see your plan"
+msgstr ""
+"Войдите в AI-приложение (Claude Code, Codex, Grok, OpenCode…), чтобы увидеть "
+"тариф"
 
 #: gnome-extension/prefs.js:1212
 #, no-javascript-format
@@ -1367,8 +1501,13 @@ msgstr "У острова остаётся хотя бы одна страниц
 
 #: gnome-extension/prefs.js:1400
 #, no-javascript-format
-msgid "With the Apps page on, the app in front is timed. Five minutes without input pause it, unless a video keeps the screen awake."
-msgstr "Когда страница «Приложения» включена, считается время активного приложения. Пять минут без действий ставят подсчёт на паузу, если только видео не держит экран включённым."
+msgid ""
+"With the Apps page on, the app in front is timed. Five minutes without input "
+"pause it, unless a video keeps the screen awake."
+msgstr ""
+"Когда страница «Приложения» включена, считается время активного приложения. "
+"Пять минут без действий ставят подсчёт на паузу, если только видео не держит "
+"экран включённым."
 
 #: gnome-extension/prefs.js:1402
 #, no-javascript-format
@@ -1397,8 +1536,12 @@ msgstr "Мировое время"
 
 #: gnome-extension/prefs.js:1419
 #, no-javascript-format
-msgid "The time in other cities on the Calendar page. The same list as GNOME’s calendar menu and Clocks app."
-msgstr "Время в других городах на странице «Календарь». Тот же список, что в меню календаря GNOME и в приложении «Часы»."
+msgid ""
+"The time in other cities on the Calendar page. The same list as GNOME’s "
+"calendar menu and Clocks app."
+msgstr ""
+"Время в других городах на странице «Календарь». Тот же список, что в меню "
+"календаря GNOME и в приложении «Часы»."
 
 #: gnome-extension/prefs.js:1421
 #, no-javascript-format
@@ -1477,8 +1620,11 @@ msgstr "чем быстро отвечает Grok"
 
 #: gnome-extension/prefs.js:1568
 #, no-javascript-format
-msgid "your recent opencode models, your providers’, the free ones and your plan’s"
-msgstr "ваши недавние модели opencode, модели ваших провайдеров, бесплатные и из вашего тарифа"
+msgid ""
+"your recent opencode models, your providers’, the free ones and your plan’s"
+msgstr ""
+"ваши недавние модели opencode, модели ваших провайдеров, бесплатные и из "
+"вашего тарифа"
 
 #: gnome-extension/prefs.js:1571
 #, no-javascript-format
@@ -1507,18 +1653,30 @@ msgstr "Вход через Grok"
 
 #: gnome-extension/prefs.js:1817
 #, no-javascript-format
-msgid "Its Gemini, Claude and GPT, and Argon limits, read with agy when the Usage page opens, at most every 30 minutes"
-msgstr "Лимиты Gemini, Claude, GPT и Argon — читаются через agy при открытии страницы «Лимиты», не чаще раза в 30 минут"
+msgid ""
+"Its Gemini, Claude and GPT, and Argon limits, read with agy when the Usage "
+"page opens, at most every 30 minutes"
+msgstr ""
+"Лимиты Gemini, Claude, GPT и Argon — читаются через agy при открытии "
+"страницы «Лимиты», не чаще раза в 30 минут"
 
 #: gnome-extension/prefs.js:1825
 #, no-javascript-format
-msgid "Shows once opencode is signed in to an OpenCode Go plan: its 5-hour, weekly and monthly limits"
-msgstr "Появится после входа в тариф OpenCode Go: 5-часовой, недельный и месячный лимиты"
+msgid ""
+"Shows once opencode is signed in to an OpenCode Go plan: its 5-hour, weekly "
+"and monthly limits"
+msgstr ""
+"Появится после входа в тариф OpenCode Go: 5-часовой, недельный и месячный "
+"лимиты"
 
 #: gnome-extension/prefs.js:1832
 #, no-javascript-format
-msgid "Shows once Qwen Code uses an Alibaba Cloud Token or Coding Plan, read with the Bailian CLI (bl)"
-msgstr "Появится, когда Qwen Code использует Alibaba Cloud Token или Coding Plan (через Bailian CLI bl)"
+msgid ""
+"Shows once Qwen Code uses an Alibaba Cloud Token or Coding Plan, read with "
+"the Bailian CLI (bl)"
+msgstr ""
+"Появится, когда Qwen Code использует Alibaba Cloud Token или Coding Plan "
+"(через Bailian CLI bl)"
 
 #: gnome-extension/prefs.js:1915 gnome-extension/prefs.js:1916
 #, no-javascript-format
@@ -1632,8 +1790,10 @@ msgstr "Файл скачался не полностью; попробуйте 
 
 #: gnome-extension/prefs.js:2168
 #, no-javascript-format
-msgid "This version of Isle doesn’t support this GNOME yet; nothing was changed"
-msgstr "Эта версия Isle пока не поддерживает эту версию GNOME; ничего не изменено"
+msgid ""
+"This version of Isle doesn’t support this GNOME yet; nothing was changed"
+msgstr ""
+"Эта версия Isle пока не поддерживает эту версию GNOME; ничего не изменено"
 
 #: gnome-extension/prefs.js:2169
 #, no-javascript-format
@@ -1647,13 +1807,16 @@ msgstr "Isle не смог записать свои файлы; попробу�
 
 #: gnome-extension/prefs.js:2173
 #, no-javascript-format
-msgid "There’s no ready-made Isle for this computer; build it from source instead"
-msgstr "Для этого компьютера нет готовой сборки Isle; соберите его из исходников"
+msgid ""
+"There’s no ready-made Isle for this computer; build it from source instead"
+msgstr ""
+"Для этого компьютера нет готовой сборки Isle; соберите его из исходников"
 
 #: gnome-extension/prefs.js:2174
 #, no-javascript-format
 msgid "Another install of Isle is running; wait for it, then try again"
-msgstr "Уже идёт другая установка Isle; дождитесь её окончания и попробуйте снова"
+msgstr ""
+"Уже идёт другая установка Isle; дождитесь её окончания и попробуйте снова"
 
 #: gnome-extension/prefs.js:2176
 #, no-javascript-format
@@ -1776,13 +1939,18 @@ msgstr "Вышел Isle {version}"
 
 #: gnome-extension/prefs.js:2348
 #, no-javascript-format
-msgid "Update it the way you installed it from the AUR, then log out and back in"
-msgstr "Обновите его тем же способом, каким ставили из AUR, затем выйдите и войдите снова"
+msgid ""
+"Update it the way you installed it from the AUR, then log out and back in"
+msgstr ""
+"Обновите его тем же способом, каким ставили из AUR, затем выйдите и войдите "
+"снова"
 
 #: gnome-extension/prefs.js:2349
 #, no-javascript-format
 msgid "Download its .{format} and open it to install, then log out and back in"
-msgstr "Скачайте .{format} и откройте его для установки, затем выйдите и войдите снова"
+msgstr ""
+"Скачайте .{format} и откройте его для установки, затем выйдите и войдите "
+"снова"
 
 #: gnome-extension/prefs.js:2355
 #, no-javascript-format
@@ -2480,7 +2648,7 @@ msgstr "Обновление в один щелчок; всё ваше сохр�
 msgid "Update its package to get it"
 msgstr "Обновите пакет, чтобы получить её"
 
-#: gnome-extension/src/alerts.js:767 gnome-extension/src/controller.js:3270
+#: gnome-extension/src/alerts.js:767 gnome-extension/src/controller.js:3272
 #, no-javascript-format
 msgid "Isle’s service isn’t running"
 msgstr "Служба Isle не запущена"
@@ -2715,23 +2883,23 @@ msgstr "Скрыть разговор"
 msgid "Conversation"
 msgstr "Разговор"
 
-#: gnome-extension/src/controller.js:3270
+#: gnome-extension/src/controller.js:3272
 #, no-javascript-format
 msgid "Isle couldn’t take that"
 msgstr "Isle не смог это принять"
 
-#: gnome-extension/src/controller.js:3326
+#: gnome-extension/src/controller.js:3328
 #, no-javascript-format
 msgid "Press {shortcut} to ask again."
 msgstr "Нажмите {shortcut}, чтобы спросить снова."
 
-#: gnome-extension/src/controller.js:3327
+#: gnome-extension/src/controller.js:3329
 #, no-javascript-format
 msgid "Ask again from the mic in the island."
 msgstr "Спросите снова через микрофон в острове."
 
-#: gnome-extension/src/controller.js:3675
-#: gnome-extension/src/controller.js:3681
+#: gnome-extension/src/controller.js:3710
+#: gnome-extension/src/controller.js:3716
 #, no-javascript-format
 msgid "Isle restarted"
 msgstr "Isle перезапустился"
@@ -2823,8 +2991,8 @@ msgstr "Читаю страницу…"
 
 #: gnome-extension/src/daemonWords.js:33
 #, no-javascript-format
-msgid "Reading {name}…"
-msgstr "Читаю {name}…"
+msgid "Reading {file}…"
+msgstr "Читаю {file}…"
 
 #: gnome-extension/src/daemonWords.js:34
 #, no-javascript-format
@@ -2848,7 +3016,8 @@ msgstr "{why}: не завершилось. {last}"
 
 #: gnome-extension/src/daemonWords.js:39
 #, no-javascript-format
-msgid "{why} was interrupted before it finished. Ask me to check and finish it."
+msgid ""
+"{why} was interrupted before it finished. Ask me to check and finish it."
 msgstr "{why}: прервано до завершения. Попросите меня проверить и доделать."
 
 #: gnome-extension/src/daemonWords.js:41
@@ -2893,8 +3062,12 @@ msgstr "Выберите другую модель в «Настройки → �
 
 #: gnome-extension/src/daemonWords.js:49
 #, no-javascript-format
-msgid "Ask again: it answers with its own default model now, or pick another in Settings."
-msgstr "Спросите снова: теперь он ответит своей моделью по умолчанию; или выберите другую в настройках."
+msgid ""
+"Ask again: it answers with its own default model now, or pick another in "
+"Settings."
+msgstr ""
+"Спросите снова: теперь он ответит своей моделью по умолчанию; или выберите "
+"другую в настройках."
 
 #: gnome-extension/src/daemonWords.js:50
 #, no-javascript-format
@@ -2928,8 +3101,12 @@ msgstr "{name} недоступен"
 
 #: gnome-extension/src/daemonWords.js:56
 #, no-javascript-format
-msgid "Its limit may be used up for now; try again later, or pick another in Settings."
-msgstr "Возможно, его лимит пока исчерпан; попробуйте позже или выберите другой в настройках."
+msgid ""
+"Its limit may be used up for now; try again later, or pick another in "
+"Settings."
+msgstr ""
+"Возможно, его лимит пока исчерпан; попробуйте позже или выберите другой в "
+"настройках."
 
 #: gnome-extension/src/daemonWords.js:57
 #, no-javascript-format
@@ -2938,8 +3115,11 @@ msgstr "Pi не может связаться с провайдером"
 
 #: gnome-extension/src/daemonWords.js:58
 #, no-javascript-format
-msgid "Check the connection, or that the model’s server is running, then ask again."
-msgstr "Проверьте подключение или убедитесь, что сервер модели запущен, и спросите снова."
+msgid ""
+"Check the connection, or that the model’s server is running, then ask again."
+msgstr ""
+"Проверьте подключение или убедитесь, что сервер модели запущен, и спросите "
+"снова."
 
 #: gnome-extension/src/daemonWords.js:59
 #, no-javascript-format
@@ -2983,8 +3163,12 @@ msgstr "ИИ не настроен"
 
 #: gnome-extension/src/daemonWords.js:67
 #, no-javascript-format
-msgid "Install Claude Code, Codex, Grok, opencode, Pi or Antigravity (agy) and sign in, then pick it in Settings."
-msgstr "Установите Claude Code, Codex, Grok, opencode, Pi или Antigravity (agy) и войдите, затем выберите его в Настройках."
+msgid ""
+"Install Claude Code, Codex, Grok, opencode, Pi or Antigravity (agy) and sign "
+"in, then pick it in Settings."
+msgstr ""
+"Установите Claude Code, Codex, Grok, opencode, Pi или Antigravity (agy) и "
+"войдите, затем выберите его в Настройках."
 
 #: gnome-extension/src/daemonWords.js:68
 #, no-javascript-format
@@ -3145,12 +3329,16 @@ msgstr "{name} уже отправляет свои оповещения в др
 #: gnome-extension/src/daemonWords.js:100
 #, no-javascript-format
 msgid "{name}’s settings file has a mistake. Isle connects once it is fixed."
-msgstr "В файле настроек {name} ошибка. Isle подключится, когда она будет исправлена."
+msgstr ""
+"В файле настроек {name} ошибка. Isle подключится, когда она будет исправлена."
 
 #: gnome-extension/src/daemonWords.js:101
 #, no-javascript-format
-msgid "Isle couldn’t change {name}’s settings. It tries again when they change."
-msgstr "Isle не смог изменить настройки {name}. Повторит попытку, когда они изменятся."
+msgid ""
+"Isle couldn’t change {name}’s settings. It tries again when they change."
+msgstr ""
+"Isle не смог изменить настройки {name}. Повторит попытку, когда они "
+"изменятся."
 
 #: gnome-extension/src/daemonWords.js:103
 #, no-javascript-format
@@ -3564,7 +3752,9 @@ msgstr "На полке нет файлов"
 #: gnome-extension/src/pages/files.js:305
 #, no-javascript-format
 msgid "Dropping files here isn’t set up; install Isle again to add it"
-msgstr "Перетаскивание файлов сюда не настроено; переустановите Isle, чтобы добавить его"
+msgstr ""
+"Перетаскивание файлов сюда не настроено; переустановите Isle, чтобы добавить "
+"его"
 
 #: gnome-extension/src/pages/files.js:307 gnome-extension/src/shelfHelper.js:53
 #, no-javascript-format
@@ -3768,7 +3958,8 @@ msgstr "Эта сеть похожа на публичную · использу
 #: gnome-extension/src/pages/phone.js:31
 #, no-javascript-format
 msgid "Open Wi-Fi: others nearby could see the files · try a hotspot"
-msgstr "Открытый Wi-Fi: окружающие могут увидеть файлы · используйте точку доступа"
+msgstr ""
+"Открытый Wi-Fi: окружающие могут увидеть файлы · используйте точку доступа"
 
 #: gnome-extension/src/pages/phone.js:32
 #, no-javascript-format
@@ -3941,7 +4132,8 @@ msgstr "Отпустите, чтобы положить на полку"
 #: gnome-extension/src/pages/shelf.js:549
 #, no-javascript-format
 msgid "Added · click to copy, or drag it into any app"
-msgstr "Добавлено · нажмите, чтобы скопировать, или перетащите в любое приложение"
+msgstr ""
+"Добавлено · нажмите, чтобы скопировать, или перетащите в любое приложение"
 
 #: gnome-extension/src/pages/shelf.js:551
 #, no-javascript-format
@@ -3951,12 +4143,16 @@ msgstr "Заполнено · уберите файл, чтобы добавит
 #: gnome-extension/src/pages/shelf.js:554
 #, no-javascript-format
 msgid "{count} of {capacity} · click to copy, ↓ to save, or drag out"
-msgstr "{count} из {capacity} · нажмите, чтобы скопировать, ↓ — сохранить, или перетащите"
+msgstr ""
+"{count} из {capacity} · нажмите, чтобы скопировать, ↓ — сохранить, или "
+"перетащите"
 
 #: gnome-extension/src/pages/shelf.js:555
 #, no-javascript-format
 msgid "{count} of {capacity} · click to copy, or drag into any app"
-msgstr "{count} из {capacity} · нажмите, чтобы скопировать, или перетащите в любое приложение"
+msgstr ""
+"{count} из {capacity} · нажмите, чтобы скопировать, или перетащите в любое "
+"приложение"
 
 #: gnome-extension/src/pages/tasks.js:136
 #: gnome-extension/src/pages/tasks.js:149
@@ -3994,6 +4190,11 @@ msgstr "Не выполнено"
 #, no-javascript-format
 msgid "Break"
 msgstr "Перерыв"
+
+#: gnome-extension/src/pages/timer.js:93
+#, no-javascript-format
+msgid "More timer settings"
+msgstr "Дополнительные настройки таймера"
 
 #: gnome-extension/src/pages/timer.js:109
 #, no-javascript-format
@@ -4197,7 +4398,8 @@ msgstr "Всё ещё работаю · {time}"
 #: gnome-extension/src/voice.js:1290
 #, no-javascript-format
 msgid "Open a terminal, type “pi”, then “/login” to sign in, then ask again."
-msgstr "Откройте терминал, введите «pi», затем «/login» для входа и спросите снова."
+msgstr ""
+"Откройте терминал, введите «pi», затем «/login» для входа и спросите снова."
 
 #: gnome-extension/src/voice.js:1291
 #, no-javascript-format
@@ -4215,7 +4417,12 @@ msgid "Close"
 msgstr "Закрыть"
 
 #, no-javascript-format
-#~ msgid "{name}’s settings file has a mistake. Fix it, then turn this on again."
+#~ msgid "Reading {name}…"
+#~ msgstr "Читаю {name}…"
+
+#, no-javascript-format
+#~ msgid ""
+#~ "{name}’s settings file has a mistake. Fix it, then turn this on again."
 #~ msgstr "В файле настроек {name} ошибка. Исправьте её и включите снова."
 
 #, no-javascript-format
@@ -4227,8 +4434,12 @@ msgstr "Закрыть"
 #~ msgstr "Isle {version}"
 
 #, no-javascript-format
-#~ msgid "A notch-style island for GNOME. © 2026 zickrian, free software under the GPL."
-#~ msgstr "«Остров» в верхней панели GNOME. © 2026 zickrian, свободная программа под лицензией GPL."
+#~ msgid ""
+#~ "A notch-style island for GNOME. © 2026 zickrian, free software under the "
+#~ "GPL."
+#~ msgstr ""
+#~ "«Остров» в верхней панели GNOME. © 2026 zickrian, свободная программа под "
+#~ "лицензией GPL."
 
 #, no-javascript-format
 #~ msgid "Sign in to Claude Code, Codex or Grok and your plan shows up here."
@@ -4243,12 +4454,20 @@ msgstr "Закрыть"
 #~ msgstr "Выключено, пока отключена вкладка «Полка» (Остров → Вкладки)."
 
 #, no-javascript-format
-#~ msgid "{shortcut} opens it (Island → Shortcuts). Everything stays on this computer."
-#~ msgstr "Открывается по {shortcut} (Остров → Комбинации клавиш). Всё остаётся на этом компьютере."
+#~ msgid ""
+#~ "{shortcut} opens it (Island → Shortcuts). Everything stays on this "
+#~ "computer."
+#~ msgstr ""
+#~ "Открывается по {shortcut} (Остров → Комбинации клавиш). Всё остаётся на "
+#~ "этом компьютере."
 
 #, no-javascript-format
-#~ msgid "No shortcut opens it (Island → Shortcuts). Everything stays on this computer."
-#~ msgstr "Комбинация клавиш не назначена (Остров → Комбинации клавиш). Всё остаётся на этом компьютере."
+#~ msgid ""
+#~ "No shortcut opens it (Island → Shortcuts). Everything stays on this "
+#~ "computer."
+#~ msgstr ""
+#~ "Комбинация клавиш не назначена (Остров → Комбинации клавиш). Всё остаётся "
+#~ "на этом компьютере."
 
 #, no-javascript-format
 #~ msgid "Appearance"
@@ -4256,15 +4475,20 @@ msgstr "Закрыть"
 
 #, no-javascript-format
 #~ msgid "Black, or clear glass that shows what is behind it, blurred"
-#~ msgstr "Чёрный или прозрачное стекло, сквозь которое размыто видно то, что под ним"
+#~ msgstr ""
+#~ "Чёрный или прозрачное стекло, сквозь которое размыто видно то, что под ним"
 
 #, no-javascript-format
 #~ msgid "Compact top bar"
 #~ msgstr "Компактная верхняя панель"
 
 #, no-javascript-format
-#~ msgid "Smaller text and spacing in the top bar; slimmer too with the island below it"
-#~ msgstr "Меньше шрифт и отступы в верхней панели; сама панель тоже тоньше, когда остров под ней"
+#~ msgid ""
+#~ "Smaller text and spacing in the top bar; slimmer too with the island "
+#~ "below it"
+#~ msgstr ""
+#~ "Меньше шрифт и отступы в верхней панели; сама панель тоже тоньше, когда "
+#~ "остров под ней"
 
 #, no-javascript-format
 #~ msgid "The open island, every page"
@@ -4307,16 +4531,23 @@ msgstr "Закрыть"
 #~ msgstr "Помодоро"
 
 #, no-javascript-format
-#~ msgid "Focus sessions with short breaks, and a long break after a few sessions."
-#~ msgstr "Сессии фокуса с короткими перерывами и длинным перерывом после нескольких сессий."
+#~ msgid ""
+#~ "Focus sessions with short breaks, and a long break after a few sessions."
+#~ msgstr ""
+#~ "Сессии фокуса с короткими перерывами и длинным перерывом после нескольких "
+#~ "сессий."
 
 #, no-javascript-format
 #~ msgid "The timer settings aren’t available right now"
 #~ msgstr "Настройки таймера сейчас недоступны"
 
 #, no-javascript-format
-#~ msgid "Isle isn’t running in the background. Log out and back in, or install Isle again."
-#~ msgstr "Фоновая служба Isle не запущена. Выйдите из системы и войдите снова или переустановите Isle."
+#~ msgid ""
+#~ "Isle isn’t running in the background. Log out and back in, or install "
+#~ "Isle again."
+#~ msgstr ""
+#~ "Фоновая служба Isle не запущена. Выйдите из системы и войдите снова или "
+#~ "переустановите Isle."
 
 #, no-javascript-format
 #~ msgid "Focus (minutes)"

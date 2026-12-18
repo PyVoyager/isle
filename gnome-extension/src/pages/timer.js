@@ -90,7 +90,7 @@ class TimerPage extends Page {
         for (const length of FRONT_LENGTHS)
             steppers.add_child(this._buildStepper(length));
         this._moreButton = this._buildRowButton('More', 'isle-stepper-name', 'isle-timer-more');
-        this._moreButton.accessible_name = 'More timer settings';
+        this._moreButton.accessible_name = _('More timer settings');
         const chevron = new St.Icon({gicon: icon('isle-chevron-right-symbolic'), icon_size: iconSize(10), opacity: 178,
             y_align: Clutter.ActorAlign.CENTER});
         this._moreButton.child.add_child(chevron);
@@ -238,7 +238,7 @@ class TimerPage extends Page {
     /** "Auto-start breaks  ⬤": a switch, its whole row pressed to flip it. */
     _buildSwitch({key, label: name}) {
         const button = this._buildRowButton(name, 'isle-timer-switch-name', 'isle-timer-switch');
-        button.set({toggle_mode: true, accessible_name: name});
+        button.set({toggle_mode: true, accessible_name: _(name)});
         const track = new St.Widget({style_class: 'isle-switch', layout_manager: new Clutter.BinLayout(),
             y_align: Clutter.ActorAlign.CENTER});
         // Expanding, so the track lays it at its start (a child that doesn't expand is centred, whatever its align):

@@ -199,8 +199,9 @@ function waitsWhileAway(alert) {
 /** Builds the island a part at a time, then decides what it shows until `destroy`. */
 export class Controller {
     /** Starts building on idle; nothing shows until `_buildIsland`. */
-    constructor(extension) {
+    constructor(extension, {deciding = null} = {}) {
         this._extension = extension;
+        this._pendingDeciding = deciding;
         this._settings = extension.getSettings();
         // Before any view shows a time: 24 or 12 hours, or as GNOME's clock (Settings → Appearance → Clock).
         Format.setClockFormat(this._settings.get_string('clock-format'), this._settings.get_boolean('clock-meridiem'),
@@ -456,6 +457,7 @@ export class Controller {
         if (this._island.hovered)
             this._onHoverChanged();
         this._render();
+        this._restoreDeciding();
         this._later('warm', WARM_START_MS, () => this._warmUp(true));
         this._daemon.release();
     }
@@ -3536,27 +3538,60 @@ export class Controller {
     // A command the AI wants run waits for Run or Deny: on its card while the island shows the assistant,
     // else in an alert. Resolves true for Run, false for Deny, and 'unanswered' after APPROVAL_MS.
     _decide(action) {
-        return new Promise(resolve => {
-            const entry = {
-                id: action.id,
-                action,
-                done: run => {
-                    if (this._deciding !== entry)
-                        return;
-                    this._deciding = null;
-                    this._cancel('decide');
-                    this._withdrawAlert(`task-ask:${action.id}`);
-                    resolve(run);
-                },
-            };
-            this._deciding?.done(false);
-            this._deciding = entry;
-            this._later('decide', APPROVAL_MS, () => entry.done('unanswered'));
-            if (this._voiceOpen)
-                this._setKeyboard(true);
-            else
-                this._askInAlert(action);
-        });
+        return new Promise(resolve => this._installDeciding(action, resolve, APPROVAL_MS));
+    }
+
+    _installDeciding(action, resolve, timeoutMs) {
+        const entry = {
+            id: action.id,
+            action,
+            resolve,
+            deadline: GLib.get_monotonic_time() + timeoutMs * 1000,
+            done: run => {
+                if (this._deciding !== entry)
+                    return;
+                this._deciding = null;
+                this._cancel('decide');
+                this._withdrawAlert(`task-ask:${action.id}`);
+                resolve(run);
+            },
+        };
+        this._deciding?.done(false);
+        this._deciding = entry;
+        this._later('decide', timeoutMs, () => entry.done('unanswered'));
+        if (this._voiceOpen)
+            this._setKeyboard(true);
+        else
+            this._askInAlert(action);
+    }
+
+    /** Hands over a pending command confirmation so a live reload keeps it waiting. */
+    takeDeciding() {
+        if (this._pendingDeciding) {
+            const pending = this._pendingDeciding;
+            this._pendingDeciding = null;
+            return pending;
+        }
+        const entry = this._deciding;
+        if (!entry)
+            return null;
+        this._deciding = null;
+        this._cancel('decide');
+        this._withdrawAlert(`task-ask:${entry.action.id}`);
+        return {action: entry.action, resolve: entry.resolve, deadline: entry.deadline};
+    }
+
+    _restoreDeciding() {
+        const pending = this._pendingDeciding;
+        this._pendingDeciding = null;
+        if (!pending)
+            return;
+        const remainingMs = Math.max(0, Math.ceil((pending.deadline - GLib.get_monotonic_time()) / 1000));
+        if (remainingMs <= 0) {
+            pending.resolve('unanswered');
+            return;
+        }
+        this._installDeciding(pending.action, pending.resolve, remainingMs);
     }
 
     /** Run or Deny for the command, as an alert while the island is closed. */
@@ -3934,8 +3969,14 @@ export class Controller {
             this._cancel(name);
         // What the last step had connected before it failed (see `_connectAll`).
         Alerts.stopWatching();
+        if (!keepOperations && this._daemon?.running)
+            this._daemon.call('share', 'Stop');
         if (!keepOperations)
             stopPending();
+        if (this._pendingDeciding) {
+            this._pendingDeciding.resolve(false);
+            this._pendingDeciding = null;
+        }
         if (this._primaryChanged)
             global.display.get_selection().disconnect(this._primaryChanged);
         if (this._panelAdded)

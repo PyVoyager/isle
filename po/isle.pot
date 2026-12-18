@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Isle\n"
 "Report-Msgid-Bugs-To: https://github.com/zickrian/isle/issues\n"
-"POT-Creation-Date: 2026-12-18 01:35-0500\n"
+"POT-Creation-Date: 2026-12-19 00:35+0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2553,7 +2553,7 @@ msgstr ""
 msgid "Update its package to get it"
 msgstr ""
 
-#: gnome-extension/src/alerts.js:767 gnome-extension/src/controller.js:3270
+#: gnome-extension/src/alerts.js:767 gnome-extension/src/controller.js:3272
 #, no-javascript-format
 msgid "Isle’s service isn’t running"
 msgstr ""
@@ -2786,23 +2786,23 @@ msgstr ""
 msgid "Conversation"
 msgstr ""
 
-#: gnome-extension/src/controller.js:3270
+#: gnome-extension/src/controller.js:3272
 #, no-javascript-format
 msgid "Isle couldn’t take that"
 msgstr ""
 
-#: gnome-extension/src/controller.js:3326
+#: gnome-extension/src/controller.js:3328
 #, no-javascript-format
 msgid "Press {shortcut} to ask again."
 msgstr ""
 
-#: gnome-extension/src/controller.js:3327
+#: gnome-extension/src/controller.js:3329
 #, no-javascript-format
 msgid "Ask again from the mic in the island."
 msgstr ""
 
-#: gnome-extension/src/controller.js:3675
-#: gnome-extension/src/controller.js:3681
+#: gnome-extension/src/controller.js:3710
+#: gnome-extension/src/controller.js:3716
 #, no-javascript-format
 msgid "Isle restarted"
 msgstr ""
@@ -2894,7 +2894,7 @@ msgstr ""
 
 #: gnome-extension/src/daemonWords.js:33
 #, no-javascript-format
-msgid "Reading {name}…"
+msgid "Reading {file}…"
 msgstr ""
 
 #: gnome-extension/src/daemonWords.js:34
@@ -4070,6 +4070,11 @@ msgstr ""
 #: gnome-extension/src/pages/timer.js:21
 #, no-javascript-format
 msgid "Break"
+msgstr ""
+
+#: gnome-extension/src/pages/timer.js:93
+#, no-javascript-format
+msgid "More timer settings"
 msgstr ""
 
 #: gnome-extension/src/pages/timer.js:109

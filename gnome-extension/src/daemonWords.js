@@ -30,7 +30,7 @@ const WORDS = [
     N_('Checking this computer…'),
     N_('Reading the system log…'),
     N_('Reading a page…'),
-    N_('Reading {name}…'),
+    N_('Reading {file}…'),
     N_('Run a command'),
     // How a command the assistant ran ended, told once it does (assistant/mod.rs); {why} is the AI's own words.
     N_('{why}: done.'),
