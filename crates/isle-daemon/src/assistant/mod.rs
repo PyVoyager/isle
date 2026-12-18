@@ -1,24 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 zickrian
 
-//! The voice assistant: turns a request into text and lets the AI the user picked (agy, Claude Code, Codex,
-//! Grok or opencode) answer it step by step, also once the island closes. Nothing runs between requests.
-
 mod agenda;
 mod agent;
 mod agy;
-mod answer;
 mod apps;
 mod brain;
 mod chat;
 mod check;
-mod child;
+pub(crate) mod child;
 mod claude;
 mod codex;
 #[cfg(test)]
 mod eval;
 mod files;
 mod grok;
+mod keyring;
 mod mic;
 mod models;
 mod music;
@@ -30,9 +27,10 @@ mod tasks;
 mod whisper;
 
 use std::collections::{HashSet, VecDeque};
+use std::path::PathBuf;
 use std::time::Duration;
 
-use chrono::NaiveDate;
+use jiff::civil::Date;
 
 use isle_core::voice::{Endpointer, Verdict, meter, rms};
 use log::{info, warn};
@@ -44,9 +42,16 @@ use zbus::object_server::{InterfaceRef, SignalEmitter};
 use zbus::{Connection, fdo, interface};
 
 pub use self::agenda::Sources;
+pub use self::agy::{UsageError as AgyUsageError, signed_in as agy_signed_in, usage as agy_usage};
+pub use self::keyring::watch as watch_keyring;
+// What every AI answers with is shared with every system (isle-assistant).
+use isle_assistant::answer;
+use isle_assistant::request::{one_line, said, soften};
+
 use self::brain::{Brain, Failure};
-pub use self::brain::{Provider, install_dirs};
-use self::chat::{Chat, Item, Keep};
+pub use self::brain::{Installed, Provider, install_dirs};
+use self::chat::{Chat, ChatImages, Item, Keep, Pasted, Saved};
+pub use self::child::kill_all;
 pub use self::claude::config_dir as claude_config_dir;
 pub use self::codex::user_home as codex_home;
 pub use self::grok::{
@@ -56,7 +61,6 @@ pub use self::grok::{
 use self::mic::Mic;
 use self::models::{Catalogs, Why};
 pub use self::models::{claude_plan, codex_plan, plan_seen, set_assistant_on};
-pub use self::tasks::shows_whole;
 use self::whisper::Whisper;
 use crate::store::{Store, data_dir};
 
@@ -222,89 +226,6 @@ impl Notification {
     }
 }
 
-/// Words that mark a request as English, and ones that mark it as Indonesian.
-const ENGLISH: &[&str] = &[
-    "the", "my", "me", "is", "are", "what", "why", "how", "please", "open", "close", "to", "in",
-    "of", "and", "for", "it", "this", "that", "can", "you", "your", "i", "play", "turn", "set",
-    "find", "show", "remind", "not", "with", "on", "off", "make", "file",
-];
-const INDONESIAN: &[&str] = &[
-    "aku",
-    "kamu",
-    "gw",
-    "gue",
-    "lu",
-    "yang",
-    "dan",
-    "di",
-    "ke",
-    "ini",
-    "itu",
-    "apa",
-    "kenapa",
-    "gimana",
-    "bagaimana",
-    "tolong",
-    "buka",
-    "tutup",
-    "bisa",
-    "mau",
-    "ya",
-    "dong",
-    "sama",
-    "buat",
-    "jadi",
-    "lagi",
-    "udah",
-    "sudah",
-    "belum",
-    "nggak",
-    "gak",
-    "ga",
-    "tidak",
-    "isinya",
-    "dari",
-    "untuk",
-    "pake",
-    "pakai",
-    "cari",
-];
-
-/// The request in the prompt; one plainly in English says so, as the instructions' Indonesian examples
-/// pull some AIs (Codex) into answering English in Indonesian.
-fn said(text: &str) -> String {
-    let words: Vec<String> = text
-        .split(|c: char| !c.is_alphanumeric())
-        .filter(|word| !word.is_empty())
-        .map(str::to_lowercase)
-        .collect();
-    let indonesian = words
-        .iter()
-        .any(|word| INDONESIAN.contains(&word.as_str()) || word.ends_with("nya"));
-    let english = words.iter().any(|word| ENGLISH.contains(&word.as_str()));
-    if english && !indonesian {
-        format!("The user said, in English (so reply in English): \"{text}\"")
-    } else {
-        format!("The user said: \"{text}\"")
-    }
-}
-
-/// `text` on one line with its quotes softened, so it cannot pose as the prompt's own structure.
-fn one_line(text: &str) -> String {
-    soften(&text.split_whitespace().collect::<Vec<_>>().join(" "))
-}
-
-/// `text` with every run of quotes cut to one, so no number of them adds up to a closing \"\"\".
-fn soften(text: &str) -> String {
-    let mut softened = String::with_capacity(text.len());
-    for c in text.chars() {
-        if c != '"' || !softened.ends_with('"') {
-            softened.push(c);
-        }
-    }
-    softened
-}
-
 /// What the D-Bus methods hand the assistant's loop.
 pub enum Command {
     // Boxed: a context is large, and a command is carried in every Result that may hand one back.
@@ -312,6 +233,8 @@ pub enum Command {
     Warm(Box<Context>),
     Listen(Box<Context>),
     Ask(String, Box<Context>),
+    /// A typed request with the pictures pasted with it, read but not saved yet (see `Talk::images`).
+    AskWithImages(String, Vec<Pasted>, Box<Context>),
     Stop,
     End,
     /// What the actions handed out as `step` did, as JSON `[{type, ok, detail}]`.
@@ -380,9 +303,8 @@ fn context(json: &str) -> fdo::Result<Context> {
 // Every method answers GNOME Shell only: the assistant types, opens and closes things on the user's behalf.
 #[interface(name = "io.github.zickrian.isle.Assistant1")]
 impl AssistantService {
-    /// Records a request and answers it; `context` is JSON
-    /// `{apps, provider, agy_model, claude_model, codex_model, grok_model, opencode_model, pi_model, whisper_model, language,
-    /// selection, …}`.
+    /// Records a request and answers it; `context` is JSON `{apps, provider, agy_model, claude_model, codex_model,
+    /// grok_model, opencode_model, pi_model, whisper_model, language, selection, …}`.
     async fn listen(
         &self,
         context_json: &str,
@@ -418,6 +340,30 @@ impl AssistantService {
         self.send(Command::Ask(
             text.to_owned(),
             Box::new(context(context_json)?),
+        ))
+    }
+
+    /// Answers a typed request with up to four pasted PNG pictures (`chat::MAX_IMAGES`). They are read and scaled
+    /// here, off the event loop, and saved only as the request begins (after an ended conversation is cleared).
+    async fn ask_with_images(
+        &self,
+        text: &str,
+        images: Vec<Vec<u8>>,
+        context_json: &str,
+        #[zbus(connection)] connection: &Connection,
+        #[zbus(header)] header: Header<'_>,
+    ) -> fdo::Result<()> {
+        crate::caller::shell_only(connection, &header).await?;
+        self.free_for(true)?;
+        let context = context(context_json)?;
+        let pasted = tokio::task::spawn_blocking(move || chat::prepare_images(&images))
+            .await
+            .map_err(|err| fdo::Error::Failed(err.to_string()))?
+            .map_err(|err| fdo::Error::InvalidArgs(format!("{err:#}")))?;
+        self.send(Command::AskWithImages(
+            text.to_owned(),
+            pasted,
+            Box::new(context),
         ))
     }
 
@@ -547,7 +493,7 @@ struct Session {
     /// The user's data as last sent in this conversation.
     sent_data: Option<String>,
     /// The day the conversation began, and its answered turns.
-    day: Option<NaiveDate>,
+    day: Option<Date>,
     turns: u32,
     /// Whether the island shows the assistant; closed, a request is answered in the background.
     open: bool,
@@ -610,9 +556,8 @@ impl Session {
         if usable(&wanted) {
             return (wanted, None);
         }
-        // The plan's default, else another model it has. Never "" for Claude (its default may be Fable);
-        // "" is Codex's, Grok's and opencode's own default when nothing else is left, and agy's is always on
-        // its plan.
+        // The plan's default, else another model it has. Never "" for Claude (its default may be Fable); "" is Codex's,
+        // Grok's and opencode's own default when nothing else is left, and agy's is always on its plan.
         let claude = if provider == Provider::Claude {
             models::CLAUDE_ALIASES.as_slice()
         } else {
@@ -667,7 +612,7 @@ impl Session {
     }
 
     /// Starts a new conversation on a new day, or after `MAX_TURNS`.
-    fn resume(&mut self, today: NaiveDate) {
+    fn resume(&mut self, today: Date) {
         if self.day.is_some_and(|day| day != today) || self.turns >= MAX_TURNS {
             self.drop_conversation();
         }
@@ -686,7 +631,7 @@ impl Session {
     }
 
     /// An answer came: the conversation counts it, and belongs to the day it began.
-    fn answered(&mut self, data: String, today: NaiveDate) {
+    fn answered(&mut self, data: String, today: Date) {
         self.sent_data = Some(data);
         self.day.get_or_insert(today);
         self.turns += 1;
@@ -695,7 +640,7 @@ impl Session {
     /// The request as sent to the AI: the first one of a conversation explains the job.
     /// `data` sums up the user's own data; it is sent again only when it changed.
     fn prompt(&self, text: &str, data: &str) -> String {
-        let now = chrono::Local::now().format("%A %Y-%m-%d %H:%M");
+        let now = crate::clock::local_now().strftime("%A %Y-%m-%d %H:%M");
         let extra = self.extra();
         // Introduced once a turn got an answer: a first turn that failed is explained again.
         if self.sent_data.is_some() {
@@ -1010,23 +955,42 @@ struct Talk {
     chat: Chat,
     store: Store<Chat>,
     undo: Option<(Chat, tokio::time::Instant)>,
+    /// The pictures pasted into either. Every change of conversation deletes those neither refers to, so a
+    /// request's pictures are saved only once its conversation is the current one (`turn`), never before.
+    images: ChatImages,
 }
 
 impl Talk {
     /// The saved conversation, unless it ended while isled was not running (a day ago, say): that one is
     /// deleted now, the AI's copy too.
     fn load(keep: Keep) -> Self {
-        let mut store = Store::new("chat");
+        Self::load_from(&data_dir(), keep)
+    }
+
+    /// `load`, from `dir` (tests point it at a temporary folder).
+    fn load_from(dir: &std::path::Path, keep: Keep) -> Self {
+        let mut store = Store::at(dir.join("chat.json"));
         let mut chat: Chat = store.load();
         if chat.expired(chat::now_ms(), keep) {
             Self::delete(&chat);
             store.remove();
             chat = Chat::default();
         }
-        Self {
+        let talk = Self {
             chat,
             store,
             undo: None,
+            images: ChatImages::new(dir.join("chat-images")),
+        };
+        talk.prune_images();
+        talk
+    }
+
+    /// Deletes the pictures neither the conversation nor the one kept for Undo refers to.
+    fn prune_images(&self) {
+        match &self.undo {
+            Some((old, _)) => self.images.prune(&[&self.chat, old]),
+            None => self.images.prune(&[&self.chat]),
         }
     }
 
@@ -1048,6 +1012,7 @@ impl Talk {
         } else {
             self.store.save(&self.chat);
         }
+        self.prune_images();
     }
 
     /// Ends the conversation: the island's, the saved one and the AI's are all deleted.
@@ -1055,6 +1020,7 @@ impl Talk {
         session.drop_conversation();
         self.chat = Chat::default();
         self.store.remove();
+        self.prune_images();
     }
 
     /// Ends it if it is over (see `Chat::expired`); true if it was.
@@ -1067,9 +1033,31 @@ impl Talk {
     }
 }
 
+/// Saves the pictures pasted with a request into the conversation it joins, once the AI that will read them is
+/// known: one that reads none says so before anything is sent.
+fn keep_pictures(talk: &Talk, session: &Session, pasted: &[Pasted]) -> Result<Vec<Saved>, Failure> {
+    if pasted.is_empty() {
+        return Ok(Vec::new());
+    }
+    if let Some(provider) = session.provider.filter(|provider| !provider.takes_images()) {
+        let error = format!("{} can’t read pictures", provider.name());
+        return Err(Failure::from((
+            error.as_str(),
+            "Ask in words, or pick Claude Code, Codex or opencode in Settings → Assistant.",
+        )));
+    }
+    talk.images.save(pasted).map_err(|err| {
+        warn!("could not save a pasted picture: {err}");
+        Failure::from((
+            "Couldn’t keep the picture",
+            "Check there is room on the disk, then paste it again.",
+        ))
+    })
+}
+
 /// The local date, by which the chat starts afresh each day.
-fn today() -> NaiveDate {
-    chrono::Local::now().date_naive()
+fn today() -> Date {
+    crate::clock::local_today()
 }
 
 /// When the conversation is next looked at for being over (wall-clock ms): as its quiet time ends, or just
@@ -1085,7 +1073,7 @@ fn chat_check_at(chat: &Chat, keep: Keep) -> Option<i64> {
 
 /// At a new day (between turns): the conversation starts over and older ones are deleted, once a day
 /// (`pruned` is the day they last were) and off the runtime's thread.
-fn new_day(session: &mut Session, pruned: &mut Option<NaiveDate>) {
+fn new_day(session: &mut Session, pruned: &mut Option<Date>) {
     let today = today();
     session.resume(today);
     if pruned.replace(today) != Some(today) {
@@ -1220,12 +1208,33 @@ pub async fn run(iface: InterfaceRef<AssistantService>, data: Sources, mut comma
                     &data,
                     &mut session,
                     &mut talk,
-                    Some(text),
+                    Some((text, Vec::new())),
                     &mut commands,
                     &mut later,
                 )
                 .await;
                 // A command it ran and stopped following (Cancel, or out of time) is followed on.
+                look_after_tasks(&iface, &mut following).await;
+                interrupted
+            }
+            Command::AskWithImages(text, images, context) => {
+                keep = Keep::parse(&context.keep_chat);
+                if talk.end_if_over(&mut session, keep) {
+                    show_history(&iface, &talk.chat).await;
+                }
+                session.resume(today());
+                session.adopt(*context);
+                session.open = true;
+                let interrupted = turn(
+                    &iface,
+                    &data,
+                    &mut session,
+                    &mut talk,
+                    Some((text, images)),
+                    &mut commands,
+                    &mut later,
+                )
+                .await;
                 look_after_tasks(&iface, &mut following).await;
                 interrupted
             }
@@ -1241,6 +1250,7 @@ pub async fn run(iface: InterfaceRef<AssistantService>, data: Sources, mut comma
                 {
                     Talk::delete(&older);
                 }
+                talk.prune_images();
                 session.brain = None;
                 session.sent_data = None;
                 session.day = None;
@@ -1349,13 +1359,13 @@ async fn turn(
     data: &Sources,
     session: &mut Session,
     talk: &mut Talk,
-    typed: Option<String>,
+    typed: Option<(String, Vec<Pasted>)>,
     commands: &mut Commands,
     later: &mut VecDeque<Command>,
 ) -> Option<Command> {
     let spoken = typed.is_none();
-    let text = match typed {
-        Some(text) => text,
+    let (text, pasted) = match typed {
+        Some((text, pasted)) => (text, pasted),
         None => {
             let model = or(&session.context.whisper_model, "small").to_owned();
             if !whisper::installed() {
@@ -1420,7 +1430,7 @@ async fn turn(
             // Done with it: the speech model quits, its memory freed while the AI works.
             session.whisper = None;
             match transcribed {
-                Ok(Ok(Ok(text))) => text,
+                Ok(Ok(Ok(text))) => (text, Vec::new()),
                 Ok(Ok(Err(err))) => {
                     warn!("speech recognition failed: {err:#}");
                     let missing = format!("{err:#}").contains("not downloaded");
@@ -1443,7 +1453,7 @@ async fn turn(
         }
     };
     let text = text.trim().to_owned();
-    if text.is_empty() {
+    if text.is_empty() && pasted.is_empty() {
         return fail(iface, NOTHING_HEARD).await;
     }
 
@@ -1457,6 +1467,11 @@ async fn turn(
         };
         return fail(iface, failure).await;
     }
+    let images = match keep_pictures(talk, session, &pasted) {
+        Ok(images) => images,
+        Err(failure) => return fail(iface, failure).await,
+    };
+    let sent: Vec<PathBuf> = images.iter().map(|saved| saved.image.clone()).collect();
     publish(iface, |state| {
         state.phase = Phase::Thinking;
         state.provider = provider.into();
@@ -1476,7 +1491,12 @@ async fn turn(
         .await
         .unwrap_or_default();
     let data = format!("{facts}\n{}", data.summary().await);
-    let mut prompt = session.prompt(&text, &data);
+    let ai_text = if text.is_empty() {
+        "Look at the attached image."
+    } else {
+        &text
+    };
+    let mut prompt = session.prompt(ai_text, &data);
     let provider = session.brain.as_ref().expect("started above").provider();
     // A conversation this request begins (none to resume): a refused model starts it afresh.
     let began_here = session.conversation.is_none();
@@ -1492,7 +1512,10 @@ async fn turn(
     let mut retried = false;
     let result = loop {
         let brain = session.brain.as_mut().expect("started above");
-        let asked = tokio::time::timeout(RUN_TIMEOUT, agent::think(brain, &prompt, &out, &desk));
+        let asked = tokio::time::timeout(
+            RUN_TIMEOUT,
+            agent::think_with_images(brain, &prompt, &sent, &out, &desk),
+        );
         let result = drive(
             asked,
             commands,
@@ -1524,7 +1547,7 @@ async fn turn(
         // an older one (restored too) goes on.
         if began_here {
             session.drop_conversation();
-            prompt = session.prompt(&text, &data);
+            prompt = session.prompt(ai_text, &data);
         } else {
             session.brain = None;
         }
@@ -1545,7 +1568,7 @@ async fn turn(
             session.answered(data, today());
             // Into the conversation: what was said, then the answer.
             let now = chat::now_ms();
-            talk.chat.push(Item::said(&text, spoken, now));
+            talk.chat.push(Item::said(&text, spoken, &images, now));
             for (command, status) in &answer.ran {
                 talk.chat.push(Item::command(command, status, now));
             }
@@ -1794,7 +1817,7 @@ async fn record(
                 }
                 Some(Command::End | Command::Cancel) | None => return Err(Command::End),
                 // Typed instead: the recording gives way to it.
-                Some(ask @ Command::Ask(..)) => return Err(ask),
+                Some(ask @ (Command::Ask(..) | Command::AskWithImages(..))) => return Err(ask),
                 Some(command) => hold(command, later),
             },
         }
@@ -1897,7 +1920,7 @@ async fn until_cancelled<T>(
                 Some(Command::End) => *open = false,
                 Some(Command::Cancel) | None => return Err(Command::End),
                 // Typed while what was said is turned into text: the typed request goes first.
-                Some(ask @ Command::Ask(..)) => return Err(ask),
+                Some(ask @ (Command::Ask(..) | Command::AskWithImages(..))) => return Err(ask),
                 Some(command) => hold(command, later),
             },
         }
@@ -2042,6 +2065,7 @@ async fn publish(iface: &InterfaceRef<AssistantService>, update: impl FnOnce(&mu
 
 /// Asks what `report` cannot ask without waiting: opencode's version, so opencode 2's sign-ins are read.
 pub async fn prepare_report() {
+    keyring::refresh().await;
     if let Some(program) = Provider::Opencode.program() {
         opencode::learn_version(&program).await;
     }
@@ -2081,18 +2105,6 @@ fn or<'a>(value: &'a str, fallback: &'a str) -> &'a str {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn says_when_a_request_is_english() {
-        let english = "The user said, in English (so reply in English): ";
-        assert!(said("remind me to call mom in 2 hours").starts_with(english));
-        assert!(said("find my CV and open it").starts_with(english));
-        assert!(said("close spotify").starts_with(english));
-        assert!(said("spotify").starts_with("The user said: "));
-        assert!(said("buka spotify dong").starts_with("The user said: "));
-        assert!(said("tolong open file nya").starts_with("The user said: "));
-        assert!(said("kenapa laptop aku lemot").starts_with("The user said: "));
-    }
 
     #[test]
     fn a_refused_model_gives_way_to_the_default() {
@@ -2390,7 +2402,7 @@ mod tests {
 
     #[test]
     fn a_conversation_carries_on_until_the_day_ends() {
-        let day = NaiveDate::from_ymd_opt(2026, 10, 21).unwrap();
+        let day = jiff::civil::date(2026, 10, 21);
         let mut session = Session {
             conversation: Some("abc".into()),
             ..Session::default()
@@ -2404,13 +2416,74 @@ mod tests {
                 .prompt("lanjut", "Reminders: none")
                 .contains("open_url")
         );
-        session.resume(day.succ_opt().unwrap());
+        session.resume(day.tomorrow().unwrap());
         assert_eq!((session.conversation, session.sent_data), (None, None));
+    }
+
+    /// A folder of its own for a test's conversation and pictures.
+    fn folder(name: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!("isle-chat-{name}-{}", std::process::id()));
+        std::fs::remove_dir_all(&dir).ok();
+        dir
+    }
+
+    fn files(dir: &std::path::Path) -> usize {
+        std::fs::read_dir(dir).map_or(0, Iterator::count)
+    }
+
+    #[test]
+    fn an_image_sent_as_a_quiet_chat_ends_is_kept_for_its_request() {
+        let dir = folder("ending");
+        let mut talk = Talk::load_from(&dir, Keep::Day);
+        let mut session = Session::default();
+        // Yesterday's conversation, with a picture of its own, over by now.
+        let old = chat::prepare_images(&[chat::tests::png(5, 5, false)]).unwrap();
+        let old = talk.images.save(&old).unwrap();
+        talk.chat.push(Item::said("halo", false, &old, 1_000));
+        talk.store.save(&talk.chat);
+        // As `run` takes a request with a picture: the ended conversation goes first, then the picture is kept.
+        let pasted = chat::prepare_images(&[chat::tests::png(4, 3, false)]).unwrap();
+        assert!(talk.end_if_over(&mut session, Keep::Day));
+        let saved = keep_pictures(&talk, &session, &pasted).unwrap();
+        assert!(
+            saved[0].image.is_file(),
+            "the picture the request holds was deleted"
+        );
+        assert!(
+            !old[0].image.exists() && !old[0].thumb.exists(),
+            "the ended conversation's picture stayed"
+        );
+        // Answered: in the conversation, kept with its thumbnail through every save.
+        talk.chat
+            .push(Item::said("", false, &saved, chat::now_ms()));
+        talk.save(&session);
+        assert!(saved[0].image.is_file() && saved[0].thumb.is_file());
+        // Cleared: gone with it.
+        talk.end(&mut session);
+        assert_eq!(files(&dir.join("chat-images")), 0);
+        std::fs::remove_dir_all(dir).ok();
+    }
+
+    #[test]
+    fn a_picture_for_an_ai_that_cannot_read_it_is_refused_unsaved() {
+        let dir = folder("grok");
+        let talk = Talk::load_from(&dir, Keep::Day);
+        let session = Session {
+            provider: Some(Provider::Grok),
+            ..Session::default()
+        };
+        let pasted = chat::prepare_images(&[chat::tests::png(4, 3, false)]).unwrap();
+        let refused = keep_pictures(&talk, &session, &pasted).err().unwrap();
+        assert_eq!(refused.error, "Grok can’t read pictures");
+        assert_eq!(files(&dir.join("chat-images")), 0);
+        // Words alone go to any AI.
+        assert!(keep_pictures(&talk, &session, &[]).unwrap().is_empty());
+        std::fs::remove_dir_all(dir).ok();
     }
 
     #[test]
     fn a_long_conversation_starts_over() {
-        let day = NaiveDate::from_ymd_opt(2026, 10, 21).unwrap();
+        let day = jiff::civil::date(2026, 10, 21);
         let mut session = Session {
             conversation: Some("abc".into()),
             ..Session::default()

@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 zickrian
 
-// A call in any app (WhatsApp, Telegram, Meet in a browser…): a call app, or a browser on a call's page,
-// holding the microphone; the window it runs in, and the microphone's mute. Event driven, like privacy.js.
-
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
@@ -491,6 +488,7 @@ export class CallMonitor extends Signals.EventEmitter {
 
     /** Runs `callback` once after `ms`, under `name` so it can be cancelled. */
     _later(name, ms, callback) {
+        this._cancel(name);
         this._timeouts[name] = GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => {
             this._timeouts[name] = 0;
             callback();

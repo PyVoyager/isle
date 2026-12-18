@@ -2,9 +2,6 @@
 // Copyright (C) 2026 caffeinepx
 // Copyright (C) 2026 zickrian
 
-//! Grok (`grok`) in headless print mode, with the user's own sign-in: one run per turn, resumed, kept to
-//! the web tools, in a home of its own so its chats never mix with the user's. Its words stream as they come.
-
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
@@ -12,7 +9,9 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use anyhow::{Context, bail};
-use chrono::{DateTime, Local, NaiveDate};
+use jiff::civil::Date;
+
+use crate::clock::local_date;
 use serde::Deserialize;
 use serde_json::Value;
 use tokio::io::{AsyncBufReadExt, BufReader};
@@ -20,11 +19,14 @@ use tokio::process::Command;
 use tokio::sync::mpsc::UnboundedSender;
 
 use super::answer::{Answer, SCHEMA};
+use super::brain::Installed;
 use super::child::{self, Events};
 
 const STDERR_LINES: usize = 20;
 /// Longest a first request waits for `grok models` to name the plan's default.
 const DEFAULT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
+/// Deleting a conversation takes longer than this only when Grok is stuck.
+const FORGET_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
 /// The file in each workspace's sessions folder where Grok keeps every prompt it was given.
 const HISTORY: &str = "prompt_history.jsonl";
 /// A turn that searches and then answers fits in this many model rounds.
@@ -127,9 +129,13 @@ impl Grok {
     pub async fn ask(
         &mut self,
         prompt: &str,
+        images: &[PathBuf],
         activity: Option<&UnboundedSender<String>>,
         draft: Option<&UnboundedSender<String>>,
     ) -> anyhow::Result<Answer> {
+        if !images.is_empty() {
+            bail!("Grok does not support pasted images in Isle yet");
+        }
         let answer = self.turn(prompt, activity, draft).await;
         // A resumed session Grok no longer has (pruned, or never stored): start a new one, once.
         let answer = match answer {
@@ -337,7 +343,7 @@ async fn read_turn(
         "\"type\": \"error\"",
     ];
     let mut written = String::new();
-    let mut shown = String::new();
+    let mut shown = super::answer::Draft::default();
     while let Some(event) = events.next(words).await? {
         if let Some(id) = event["session_id"].as_str().filter(|id| !id.is_empty()) {
             *conversation = Some(id.to_owned());
@@ -363,7 +369,7 @@ async fn read_turn(
 fn note_delta(
     event: &Value,
     written: &mut String,
-    shown: &mut String,
+    shown: &mut super::answer::Draft,
     draft: Option<&UnboundedSender<String>>,
 ) {
     let delta = &event["delta"];
@@ -379,11 +385,8 @@ fn note_delta(
             return;
         }
     }
-    if let (Some(draft), Some(say)) = (draft, super::answer::partial_say(written))
-        && say != *shown
-    {
-        draft.send(say.clone()).ok();
-        *shown = say;
+    if let (Some(draft), Some(say)) = (draft, shown.after(written)) {
+        draft.send(say.to_owned()).ok();
     }
 }
 
@@ -528,7 +531,7 @@ fn trust_workspace(workspace: &Path) {
         .to_string_lossy()
         .replace('\\', "\\\\")
         .replace('"', "\\\"");
-    let now = chrono::Utc::now().timestamp();
+    let now = jiff::Timestamp::now().as_second();
     let text = format!("[folders.\"{path}\"]\ntrusted = true\ndecided_at = {now}\n");
     std::fs::write(home().join("trusted_folders.toml"), text).ok();
 }
@@ -558,10 +561,28 @@ pub fn sign_in() -> Option<SignIn> {
     sign_in_from(&value)
 }
 
-/// Picks from parsed `auth.json`; entries without a token or user id are skipped.
+/// Whether `origin` is on x.ai or grok.com: `auth.json` can hold third-party sessions (such as `cursor::session` with
+/// `oidc_issuer: "https://cursor.com"`) whose tokens Grok's billing proxy rejects with 401.
+fn is_xai_origin(origin: &str) -> bool {
+    let Some(rest) = origin.strip_prefix("https://") else {
+        return false;
+    };
+    let host = rest
+        .split(['/', ':', '?'])
+        .next()
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    host == "x.ai" || host.ends_with(".x.ai") || host == "grok.com" || host.ends_with(".grok.com")
+}
+
+/// Picks from parsed `auth.json`; non-xAI sessions and entries without a token or user id are skipped.
 fn sign_in_from(value: &Value) -> Option<SignIn> {
     let mut best: Option<SignIn> = None;
-    for entry in value.as_object()?.values() {
+    for (key, entry) in value.as_object()? {
+        let origin = entry["oidc_issuer"].as_str().unwrap_or(key);
+        if !is_xai_origin(origin) {
+            continue;
+        }
         let Some(token) = entry["key"].as_str().filter(|token| !token.is_empty()) else {
             continue;
         };
@@ -641,7 +662,8 @@ fn proxy_from_config() -> Option<String> {
 
 /// Unix milliseconds, 0 when unreadable.
 fn rfc3339_ms(text: &str) -> i64 {
-    chrono::DateTime::parse_from_rfc3339(text).map_or(0, |time| time.timestamp_millis())
+    text.parse::<jiff::Timestamp>()
+        .map_or(0, jiff::Timestamp::as_millisecond)
 }
 
 /// Deletes Isle's Grok conversation `id` now (an id as Grok makes them, never a path).
@@ -663,8 +685,8 @@ pub fn forget(id: &str) {
         for var in UNSET {
             command.env_remove(var);
         }
-        if let Ok(mut child) = command.spawn() {
-            let _ = child.wait();
+        if let Ok(mut child) = child::own_group(&mut command).spawn() {
+            let _ = child::wait_or_kill(&mut child, FORGET_TIMEOUT);
         }
     }
     forget_files(id);
@@ -767,9 +789,9 @@ fn delete_index() {
 }
 
 /// Deletes Isle's Grok conversations last changed before `today`.
-pub fn prune(today: NaiveDate) {
+pub fn prune(today: Date) {
     /// Removes session folders last changed before `today`, prompt histories, and folders left empty.
-    fn walk(dir: &Path, today: NaiveDate) {
+    fn walk(dir: &Path, today: Date) {
         let Ok(entries) = std::fs::read_dir(dir) else {
             return;
         };
@@ -793,7 +815,7 @@ pub fn prune(today: NaiveDate) {
                 let old = entry
                     .metadata()
                     .and_then(|meta| meta.modified())
-                    .is_ok_and(|time| DateTime::<Local>::from(time).date_naive() < today);
+                    .is_ok_and(|time| local_date(time).is_some_and(|day| day < today));
                 if old {
                     std::fs::remove_dir_all(&path).ok();
                 }
@@ -867,13 +889,18 @@ mod tests {
         let auth = json!({"https://auth.x.ai::one": {"key": "old", "user_id": "a",
             "expires_at": "2026-01-01T00:00:00Z"},
             "https://auth.x.ai::two": {"key": "new", "user_id": "b",
-            "expires_at": "2026-12-01T00:00:00Z"}});
+            "expires_at": "2026-12-01T00:00:00Z"},
+            "cursor::session": {"key": "cursor-tok", "user_id": "grok|user_1",
+            "oidc_issuer": "https://cursor.com", "expires_at": "2027-01-30T00:00:00Z"}});
         let sign_in = sign_in_from(&auth).unwrap();
         assert_eq!(
             (sign_in.token.as_str(), sign_in.user_id.as_str()),
             ("new", "b")
         );
         assert!(sign_in.expires_ms > 0);
+        let third_party_only = json!({"cursor::session": {"key": "cursor-tok", "user_id": "grok|user_1",
+            "oidc_issuer": "https://cursor.com", "expires_at": "2027-01-30T00:00:00Z"}});
+        assert!(sign_in_from(&third_party_only).is_none());
     }
 
     #[test]

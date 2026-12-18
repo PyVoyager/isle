@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 zickrian
 
-//! Asks the real AI many requests as isled would, checking each answer: `cargo test -p isle-daemon --release eval
-//! -- --ignored --nocapture`. ISLE_EVAL_PROVIDER/_MODEL pick the AI; _QUICK=1 runs a dozen, _ONLY=text matching ones.
-
 use std::sync::Arc;
 
 use serde_json::Value;
@@ -25,7 +22,7 @@ struct Agenda {
 impl Agenda {
     /// One open to-do and a meeting today, so the cases have something to refer to.
     fn new() -> Self {
-        let today = chrono::Local::now().format("%a %Y-%m-%d");
+        let today = crate::clock::local_now().strftime("%a %Y-%m-%d");
         Self {
             todos: vec![(1, "Finish report".into())],
             events: vec![(2, format!("{today}, 15:00: Meeting"))],
@@ -420,17 +417,16 @@ fn names(answer: &Answer, names: &[&str], count: usize) -> Result<(), String> {
 
 /// Tomorrow's date as actions write it, YYYY-MM-DD.
 fn tomorrow() -> String {
-    (chrono::Local::now().date_naive() + chrono::Days::new(1))
-        .format("%Y-%m-%d")
-        .to_string()
+    crate::clock::local_today()
+        .tomorrow()
+        .map(|day| day.to_string())
+        .unwrap_or_default()
 }
 
 /// "Tomorrow" as people mean it: past midnight and before 4, the day after they wake may be today.
 fn means_tomorrow(date: &str) -> bool {
-    let now = chrono::Local::now();
-    date == tomorrow()
-        || (chrono::Timelike::hour(&now) < 4
-            && date == now.date_naive().format("%Y-%m-%d").to_string())
+    let now = crate::clock::local_now();
+    date == tomorrow() || (now.hour() < 4 && date == now.date().to_string())
 }
 
 /// Every request the eval asks, in Indonesian and English, each with its check.

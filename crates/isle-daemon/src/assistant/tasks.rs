@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 zickrian
 
-//! Commands the AI asks to run, once the user pressed Run. Each is a systemd unit GNOME Shell starts (its
-//! password dialog for root), so it outlives the island and isled, which follows its log, even after a restart.
-
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -177,16 +174,9 @@ fn logs() -> PathBuf {
 /// The longest command a card offers; it shows whole on a few lines.
 pub const MAX_COMMAND: usize = 400;
 
-/// Whether `text` shows as it is, whole, on one line of at most `max` characters: no line breaks,
-/// control characters, or characters that hide or reorder text (bidi controls, zero-width ones).
-pub fn shows_whole(text: &str, max: usize) -> bool {
-    let hidden = |c: char| {
-        c.is_control()
-            || matches!(c, '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2060}'..='\u{2069}'
-                | '\u{061C}' | '\u{FEFF}' | '\u{00AD}')
-    };
-    text.chars().count() <= max && !text.chars().any(hidden)
-}
+/// Whether `text` shows as it is, whole, on one line of at most `max` characters: no line breaks, control characters,
+/// or characters that hide or reorder text (bidi controls, zero-width ones).
+pub use isle_core::agents::shows_whole;
 
 /// A new task for `command`, its log made ready (private to the user, who alone writes to it).
 pub fn prepare(command: &str, why: &str, scope: Scope) -> std::io::Result<Task> {

@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 zickrian
 
-//! The agent loop: tools isled runs (find_files, check…) and desktop actions the extension runs go back to the AI
-//! step by step until it is done; its last step runs before it answers too, so a failure is never answered as done.
-
 use std::fmt;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -285,6 +282,20 @@ pub trait Ask {
         activity: &UnboundedSender<String>,
         draft: &UnboundedSender<String>,
     ) -> anyhow::Result<Answer>;
+
+    /// One answer to `prompt` with attached image files.
+    async fn ask_with_images(
+        &mut self,
+        prompt: &str,
+        images: &[PathBuf],
+        activity: &UnboundedSender<String>,
+        draft: &UnboundedSender<String>,
+    ) -> anyhow::Result<Answer> {
+        if !images.is_empty() {
+            anyhow::bail!("images are not supported by this AI");
+        }
+        self.ask(prompt, activity, draft).await
+    }
 }
 
 impl Ask for Brain {
@@ -295,7 +306,17 @@ impl Ask for Brain {
         activity: &UnboundedSender<String>,
         draft: &UnboundedSender<String>,
     ) -> anyhow::Result<Answer> {
-        Brain::ask(self, prompt, Some(activity), Some(draft)).await
+        Brain::ask(self, prompt, &[], Some(activity), Some(draft)).await
+    }
+
+    async fn ask_with_images(
+        &mut self,
+        prompt: &str,
+        images: &[PathBuf],
+        activity: &UnboundedSender<String>,
+        draft: &UnboundedSender<String>,
+    ) -> anyhow::Result<Answer> {
+        Brain::ask(self, prompt, images, Some(activity), Some(draft)).await
     }
 }
 
@@ -307,11 +328,25 @@ pub struct Out<'a> {
     pub cards: &'a UnboundedSender<Value>,
 }
 
-/// Asks once within `ASK_TIMEOUT`, and strips any `spawn` or `stop` the AI wrote itself.
+/// Asks once within `ASK_TIMEOUT`, keeps at most `MAX_ACTIONS` of its actions, and strips any `spawn` or `stop` the AI
+/// wrote itself.
 async fn ask_in_time(brain: &mut impl Ask, prompt: &str, out: &Out<'_>) -> anyhow::Result<Answer> {
-    let mut answer = tokio::time::timeout(ASK_TIMEOUT, brain.ask(prompt, out.activity, out.draft))
-        .await
-        .map_err(|_| anyhow::Error::new(TooLong))??;
+    ask_in_time_with_images(brain, prompt, &[], out).await
+}
+
+async fn ask_in_time_with_images(
+    brain: &mut impl Ask,
+    prompt: &str,
+    images: &[PathBuf],
+    out: &Out<'_>,
+) -> anyhow::Result<Answer> {
+    let mut answer = tokio::time::timeout(
+        ASK_TIMEOUT,
+        brain.ask_with_images(prompt, images, out.activity, out.draft),
+    )
+    .await
+    .map_err(|_| anyhow::Error::new(TooLong))??;
+    answer.at_most();
     // What starts or stops a command is isled's to say (see `run_command`), never the AI's.
     for action in &mut answer.actions {
         super::answer::line_in_text(action);
@@ -325,14 +360,26 @@ async fn ask_in_time(brain: &mut impl Ask, prompt: &str, out: &Out<'_>) -> anyho
 
 /// Asks the AI and runs each step until it answers; the answer's own actions run too, bar those for after the island
 /// closes (`checked` once all worked; a failure goes back). `activity` hears each step; empty means thinking.
+#[cfg(test)]
 pub async fn think(
     brain: &mut impl Ask,
     prompt: &str,
     out: &Out<'_>,
     desk: &Desk,
 ) -> anyhow::Result<Answer> {
+    think_with_images(brain, prompt, &[], out, desk).await
+}
+
+/// `think` with attached image files on the initial user turn.
+pub async fn think_with_images(
+    brain: &mut impl Ask,
+    prompt: &str,
+    images: &[PathBuf],
+    out: &Out<'_>,
+    desk: &Desk,
+) -> anyhow::Result<Answer> {
     let activity = out.activity;
-    let mut answer = ask_in_time(brain, prompt, out).await?;
+    let mut answer = ask_in_time_with_images(brain, prompt, images, out).await?;
     let mut used = Vec::new();
     let mut checks = Vec::new();
     let mut ran = Vec::new();
@@ -775,6 +822,39 @@ mod tests {
             brain.prompts[1].contains("- open_app done: opened"),
             "{}",
             brain.prompts[1]
+        );
+    }
+
+    #[tokio::test]
+    async fn an_answer_does_at_most_twenty_things_and_says_so() {
+        // One answer led astray (by a page it read, say) could add hundreds of to-dos: as on Windows, 20 at most.
+        let tasks: Vec<Value> = (0..35)
+            .map(|n| json!({"type": "add_task", "text": format!("task {n}")}))
+            .collect();
+        let mut brain = Scripted::new([json!({"say": "Added them.", "actions": tasks})]);
+        let (activity, _steps) = tokio::sync::mpsc::unbounded_channel();
+        let (desk, mut acts) = tokio::sync::mpsc::unbounded_channel::<Act>();
+        let done = tokio::spawn(async move {
+            let mut done = 0;
+            while let Some(act) = acts.recv().await {
+                done += act.actions.len();
+                let results = act
+                    .actions
+                    .iter()
+                    .map(|a| json!({"type": a["type"], "ok": true}))
+                    .collect();
+                act.results.send(results).ok();
+            }
+            done
+        });
+        let answer = think(&mut brain, "add 35 tasks", &out!(activity), &desk)
+            .await
+            .unwrap();
+        drop(desk);
+        assert_eq!(done.await.unwrap(), 20);
+        assert_eq!(
+            answer.say,
+            "Added them. (Only the first 20 of the 35 things asked at once were done.)"
         );
     }
 

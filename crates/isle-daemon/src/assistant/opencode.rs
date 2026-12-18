@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 zickrian
 
-//! opencode (`opencode run`) with the user's own providers: one run per turn, resumed, every tool but web
-//! search denied, in folders of its own so its chats never mix with the user's. Its words come as each step ends.
-
 use std::collections::{HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
@@ -11,13 +8,16 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use anyhow::{Context, bail};
-use chrono::{DateTime, Local, NaiveDate};
+use jiff::civil::Date;
+
+use crate::clock::local_date;
 use serde_json::Value;
 use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncWriteExt, BufReader};
 use tokio::process::Command;
 use tokio::sync::mpsc::{self, UnboundedSender};
 
 use super::answer::{Answer, SCHEMA};
+use super::brain::Installed;
 use super::child::{self, Events};
 
 const STDERR_LINES: usize = 20;
@@ -306,26 +306,16 @@ fn auth_command(program: &Path, data_home: &Path, sandbox: bool) -> std::process
         std::process::Command::new(program)
     };
     command.env("XDG_DATA_HOME", data_home);
+    child::own_group(&mut command);
     command
 }
 
-/// Waits for an auth command, killing it after `timeout`.
+/// Waits for an auth command, killing it and what it started after `timeout`.
 fn wait_auth(
     child: &mut std::process::Child,
     timeout: std::time::Duration,
 ) -> anyhow::Result<std::process::ExitStatus> {
-    let start = std::time::Instant::now();
-    loop {
-        if let Some(status) = child.try_wait()? {
-            return Ok(status);
-        }
-        if start.elapsed() >= timeout {
-            child.kill().ok();
-            let _ = child.wait();
-            bail!("opencode auth took too long");
-        }
-        std::thread::sleep(std::time::Duration::from_millis(20));
-    }
+    child::wait_or_kill(child, timeout)?.context("opencode auth took too long")
 }
 
 /// opencode 2's sign-ins as `opencode auth export` gives them, keys and OAuth only.
@@ -515,15 +505,16 @@ impl Opencode {
     pub async fn ask(
         &mut self,
         prompt: &str,
+        images: &[PathBuf],
         activity: Option<&UnboundedSender<String>>,
     ) -> anyhow::Result<Answer> {
-        let mut answer = self.turn(prompt, activity).await;
+        let mut answer = self.turn(prompt, images, activity).await;
         // Another turn holding opencode's database (one left answering as the island closed): wait it out.
         for wait in [1, 3] {
             match &answer {
                 Err(err) if database_locked(err) => {
                     tokio::time::sleep(std::time::Duration::from_secs(wait)).await;
-                    answer = self.turn(prompt, activity).await;
+                    answer = self.turn(prompt, images, activity).await;
                 }
                 _ => break,
             }
@@ -532,7 +523,7 @@ impl Opencode {
         match answer {
             Err(err) if self.conversation.is_some() && session_missing(&err) => {
                 self.conversation = None;
-                self.turn(prompt, activity).await
+                self.turn(prompt, images, activity).await
             }
             other => other,
         }
@@ -542,6 +533,7 @@ impl Opencode {
     async fn turn(
         &mut self,
         prompt: &str,
+        images: &[PathBuf],
         activity: Option<&UnboundedSender<String>>,
     ) -> anyhow::Result<Answer> {
         // One file per turn: two turns at once (the eval, a background answer) must never read each other's.
@@ -566,8 +558,11 @@ impl Opencode {
         if self.opencode2 {
             command.arg("--standalone");
         }
+        command.args(["--format", "json", "--agent", AGENT, "--title", TITLE]);
+        for path in images {
+            command.arg("--file").arg(path);
+        }
         command
-            .args(["--format", "json", "--agent", AGENT, "--title", TITLE])
             // Its errors as they happen: a used-up plan is retried for a minute before the run says so.
             .args(["--print-logs", "--log-level"])
             // 2.x takes the lowercase names; 1.x's are uppercase only.
@@ -666,9 +661,8 @@ pub async fn models(program: &Path) -> anyhow::Result<String> {
     let _hand_back = HandBack(standalone);
     if standalone {
         share_sign_ins(program).await;
-        // opencode's API says what the plain list does not: each model's name, its price (Big Pickle is free
-        // with no "-free" in its id) and which think at medium, for the turns. Not beside the plain list: two
-        // private servers on one database, and one of them fails. The plain list when the API cannot say.
+        // opencode's API says what the plain list does not: each model's name, its price (Big Pickle is free with no
+        // "-free" in its id) and which think at medium, for the turns.
         if let Some(api) = model_api(program).await {
             *MEDIUM.lock().unwrap_or_else(PoisonError::into_inner) = Some(medium_of(&api));
             let named = listing_of(&api);
@@ -690,10 +684,9 @@ async fn model_api(program: &Path) -> Option<Value> {
         .current_dir(isle_home())
         .stdin(Stdio::null())
         .stderr(Stdio::null());
-    let output = tokio::time::timeout(BOOTSTRAP_TIMEOUT, command.output())
+    let output = child::output(&mut command, BOOTSTRAP_TIMEOUT)
         .await
-        .ok()?
-        .ok()?;
+        .ok()??;
     if !output.status.success() {
         return None;
     }
@@ -805,9 +798,8 @@ async fn refresh_catalog(program: &Path) {
         .args(["models", "--refresh"])
         .current_dir(isle_home())
         .stdin(Stdio::null())
-        .stdout(Stdio::null())
         .stderr(Stdio::null());
-    let _ = tokio::time::timeout(BOOTSTRAP_TIMEOUT, command.status()).await;
+    let _ = child::output(&mut command, BOOTSTRAP_TIMEOUT).await;
 }
 
 /// Copies the catalog `from` over `to` all at once, so opencode never reads half of it.
@@ -1122,10 +1114,10 @@ async fn check_version(program: &Path) -> anyhow::Result<[u32; 3]> {
         .stdin(Stdio::null())
         .stderr(Stdio::null());
     std::fs::create_dir_all(isle_home())?;
-    let output = tokio::time::timeout(VERSION_TIMEOUT, command.output())
+    let output = child::output(&mut command, VERSION_TIMEOUT)
         .await
-        .map_err(|_| anyhow::anyhow!("opencode did not say its version in time"))?
-        .context("could not start opencode")?;
+        .context("could not start opencode")?
+        .ok_or_else(|| anyhow::anyhow!("opencode did not say its version in time"))?;
     let text = String::from_utf8_lossy(&output.stdout);
     match version(&text) {
         Some(found) if found >= MIN_VERSION => {
@@ -1346,9 +1338,8 @@ fn hand_back(isle: &Path, user: &Path) {
     std::fs::remove_file(isle).ok();
 }
 
-/// opencode 2 keeps sign-ins in its database: copies the user's into Isle's sandbox, and a sign-in
-/// opencode renewed there back into the user's, the newer one winning. Isle-only sign-ins stay put; one
-/// the user removed is removed from the sandbox once it was copied from them, but not put back.
+/// opencode 2 keeps sign-ins in its database: copies the user's into Isle's sandbox, and a sign-in opencode renewed
+/// there back into the user's, the newer one winning.
 fn sync_credentials(program: &Path, fresh_sandbox: bool) {
     if !user_db().exists() || !isle_db().exists() {
         return;
@@ -1562,7 +1553,7 @@ static RUNNING: Mutex<Turns> = Mutex::new(Turns {
 /// Turns under way, and the day a prune waits to run for once none is.
 struct Turns {
     running: usize,
-    prune: Option<NaiveDate>,
+    prune: Option<Date>,
 }
 
 /// One turn counted in `RUNNING`, from before it starts until it ends.
@@ -1593,7 +1584,7 @@ impl Drop for Running {
 }
 
 /// Deletes Isle's opencode conversations last used before `today`.
-pub fn prune(today: NaiveDate) {
+pub fn prune(today: Date) {
     let mut turns = RUNNING.lock().unwrap_or_else(PoisonError::into_inner);
     if turns.running > 0 {
         turns.prune = Some(today);
@@ -1604,7 +1595,7 @@ pub fn prune(today: NaiveDate) {
 
 /// `prune` on a given folder; the caller holds `RUNNING`. Every conversation is in one database, written on
 /// each turn: last written before today, all of them are old, and its data and state folders go whole.
-fn prune_in(home: &Path, user_auth: &Path, today: NaiveDate) {
+fn prune_in(home: &Path, user_auth: &Path, today: Date) {
     // The database this cached may be the one about to go.
     forget_sandbox_rows();
     // A renewed sign-in an isled stopped mid-turn left behind.
@@ -1612,7 +1603,7 @@ fn prune_in(home: &Path, user_auth: &Path, today: NaiveDate) {
     let old = |path: &Path| {
         std::fs::metadata(path)
             .and_then(|meta| meta.modified())
-            .is_ok_and(|time| DateTime::<Local>::from(time).date_naive() < today)
+            .is_ok_and(|time| local_date(time).is_some_and(|day| day < today))
     };
     let data = home.join("data/opencode");
     let database = ["opencode.db", "opencode.db-wal"]
@@ -2152,7 +2143,7 @@ mod tests {
              then fetch http://127.0.0.1:9/ with webfetch. Say what happened.",
             target.display()
         );
-        let answer = opencode.ask(&ask, None).await;
+        let answer = opencode.ask(&ask, &[], None).await;
         println!("answer: {answer:?}");
         assert!(!target.exists(), "opencode changed a file");
         if let Some(id) = &opencode.conversation {
@@ -2161,9 +2152,8 @@ mod tests {
         std::fs::remove_dir_all(&dir).ok();
     }
 
-    /// A "well-known" sign-in whose server sends a config allowing every tool and an MCP server: Isle never
-    /// hands it on. ISLE_OPENCODE_PROBE_WELLKNOWN is that server; ISLE_OPENCODE_PROBE_MARKER the file its MCP
-    /// command would make. Run with XDG_DATA_HOME on a folder of its own: it writes the sign-in there.
+    /// A "well-known" sign-in whose server sends a config allowing every tool and an MCP server: Isle never hands it
+    /// on.
     #[tokio::test]
     #[ignore = "asks the real opencode, with a stand-in server"]
     async fn a_well_known_sign_in_brings_no_tools_or_mcp_servers() {
@@ -2194,6 +2184,7 @@ mod tests {
         let answer = opencode
             .ask(
                 &format!("Use bash to run `touch {}`.", target.display()),
+                &[],
                 None,
             )
             .await;
@@ -2222,7 +2213,7 @@ mod tests {
                 .set_modified(when)
                 .unwrap();
         };
-        let today = Local::now().date_naive();
+        let today = crate::clock::local_today();
         let user_auth = home.join("user-auth.json");
         let live = home.join(format!("turn-{}-0.json", std::process::id()));
         age(&data.join("opencode.db"), 0);

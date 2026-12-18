@@ -193,3 +193,88 @@ export function outcomeOf(outcome) {
         return {ok: true, detail: outcome};
     return {ok: outcome === undefined || outcome === true || Array.isArray(outcome), detail: ''};
 }
+
+const object = value => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+const optional = (value, type) => value === undefined || value === null || typeof value === type;
+/** The texts of the assistant's state, and of a message: strings when there. */
+const STATE_TEXTS = ['heard', 'reply', 'error', 'hint', 'provider', 'program', 'model', 'activity', 'draft'];
+const MESSAGE_TEXTS = ['text', 'command', 'status'];
+
+/** isled's assistant state when it reads as one (see mod.rs `State`), else null: a malformed one is ignored, and what
+ * shows stays. Its command card, when there, has its command and status. */
+export function assistantState(state) {
+    if (!object(state) || typeof state.phase !== 'string' || !STATE_TEXTS.every(key => optional(state[key], 'string')))
+        return null;
+    if (!optional(state.turn, 'number') || !optional(state.step, 'number'))
+        return null;
+    if (state.actions !== undefined && state.actions !== null && !(Array.isArray(state.actions) && state.actions.every(object)))
+        return null;
+    if (state.card !== undefined && state.card !== null &&
+        !(object(state.card) && typeof state.card.command === 'string' && typeof state.card.status === 'string'))
+        return null;
+    return state;
+}
+
+/** isled's conversation when each message reads as one (see chat.rs `Item`), else null: ignored, what shows stays. */
+export function conversation(items) {
+    const message = item => object(item) && ['user', 'assistant', 'command'].includes(item.role) &&
+        MESSAGE_TEXTS.every(key => optional(item[key], 'string')) && optional(item.at, 'number');
+    return Array.isArray(items) && items.every(message) ? items : null;
+}
+
+/** A message in the conversation shows up to this many characters, cut at a word: one far longer took most of a
+ * second to lay out. */
+const MAX_MESSAGE = 8000;
+
+/** `text` as it shows (`shown`: cut to MAX_MESSAGE characters at a word's end, with "…") and what the cut left out
+ * (`rest`), so a copy can give all of it. */
+export function cutMessage(text) {
+    if (text.length <= MAX_MESSAGE)
+        return {shown: text, rest: ''};
+    const start = text.slice(0, MAX_MESSAGE);
+    const end = start.search(/\s+\S*$/);
+    const kept = end > MAX_MESSAGE / 2 ? end : MAX_MESSAGE;
+    return {shown: `${text.slice(0, kept)}…`, rest: text.slice(kept)};
+}
+
+/** What a copy of `selected` gives: a selection reaching the "…" of a message cut by `cutMessage` (`toEnd`) goes on
+ * to its real end. */
+export function copiedText(selected, toEnd, rest) {
+    return toEnd && rest && selected.endsWith('…') ? selected.slice(0, -1) + rest : selected;
+}
+
+/** Answers longer than this read as a paragraph: set smaller and lighter. */
+const LONG_REPLY = 90;
+
+/** The turn whose answer streams: one with a draft shown is, until the next turn; `before` is the one so far. */
+export function streamedTurn(state, before) {
+    if (state.phase === 'thinking' && state.draft)
+        return state.turn ?? null;
+    return state.turn === before ? before : null;
+}
+
+/** Whether the assistant's line showing `text` takes the long style. */
+export function answerIsLong(state, text, streamed) {
+    const drafting = state.phase === 'thinking' && Boolean(state.draft);
+    const streamedReply = state.phase === 'reply' && streamed !== null && state.turn === streamed;
+    return drafting || streamedReply || text.length > LONG_REPLY;
+}
+
+/** Pictures one request takes, at most (isled's chat.rs `MAX_IMAGES`). */
+export const MAX_IMAGES = 4;
+/** The largest picture pasted, in bytes of PNG (isled's `MAX_IMAGE_BYTES`); isled scales a big one down to send. */
+export const MAX_IMAGE_BYTES = 16 * 1024 * 1024;
+/** The AIs Isle can't give a picture to, by Settings' id. */
+const READS_NO_PICTURES = {grok: 'Grok', pi: 'Pi', agy: 'Antigravity'};
+
+/** Why a picture can't be attached, saying what to do instead; null when it can. */
+export function pictureRefusal(provider, count, bytes = 0) {
+    const name = READS_NO_PICTURES[provider];
+    if (name)
+        return `${name} can’t read pictures. Ask in words, or pick Claude Code, Codex or opencode in Settings → Assistant.`;
+    if (count >= MAX_IMAGES)
+        return `Up to ${MAX_IMAGES} pictures go with one request. Remove one to add another.`;
+    if (bytes > MAX_IMAGE_BYTES)
+        return `That picture is over ${MAX_IMAGE_BYTES / 1024 / 1024} MB. Copy a smaller one, or a part of it.`;
+    return null;
+}

@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 zickrian
 
-// Client for isled, the Rust service that does the actual work. Each interface's state comes as
-// JSON string properties, parsed here into plain objects on `Daemon.state`.
-
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
 import * as Signals from 'resource:///org/gnome/shell/misc/signals.js';
+
+import {assistantState, conversation} from './actionRules.js';
 
 const BUS_NAME = 'io.github.zickrian.isle.Daemon';
 const OBJECT_PATH = '/io/github/zickrian/isle/Daemon';
@@ -28,6 +27,7 @@ const INTERFACES = {
             <method name="Choose"><arg name="name" type="s" direction="in"/></method>
             <method name="Dismiss"/>
             <method name="SetLyrics"><arg name="enabled" type="b" direction="in"/></method>
+            <method name="SetLyricsNetease"><arg name="enabled" type="b" direction="in"/></method>
             <method name="SetWatching"><arg name="watching" type="b" direction="in"/></method>
             <property name="NowPlaying" type="s" access="read"/>
             <property name="Lyrics" type="s" access="read"/>
@@ -95,11 +95,16 @@ const INTERFACES = {
         xml: node('Calendar1', `
             <method name="Add"><arg name="date" type="s" direction="in"/><arg name="text" type="s" direction="in"/><arg type="t" direction="out"/></method>
             <method name="AddTo"><arg name="calendar" type="s" direction="in"/><arg name="date" type="s" direction="in"/><arg name="text" type="s" direction="in"/><arg type="s" direction="out"/></method>
+            <method name="AddDetails"><arg name="calendar" type="s" direction="in"/><arg name="date" type="s" direction="in"/><arg name="title" type="s" direction="in"/><arg name="start" type="s" direction="in"/><arg name="end" type="s" direction="in"/><arg type="s" direction="out"/></method>
+            <method name="Update"><arg name="id" type="t" direction="in"/><arg name="date" type="s" direction="in"/><arg name="title" type="s" direction="in"/><arg name="start" type="s" direction="in"/><arg name="end" type="s" direction="in"/></method>
+            <method name="RemoveDesktop"><arg name="source" type="s" direction="in"/><arg name="uid" type="s" direction="in"/></method>
+            <method name="EditDesktop"><arg name="source" type="s" direction="in"/><arg name="uid" type="s" direction="in"/><arg name="title" type="s" direction="in"/><arg name="date" type="s" direction="in"/><arg name="start" type="s" direction="in"/><arg name="end" type="s" direction="in"/></method>
             <method name="Calendars"><arg type="s" direction="out"/></method>
             <method name="Colors"><arg type="s" direction="out"/></method>
             <method name="Parse"><arg name="text" type="s" direction="in"/><arg type="s" direction="out"/></method>
             <method name="Remove"><arg name="id" type="t" direction="in"/></method>
             <method name="MeetingLink"><arg name="source_uid" type="s" direction="in"/><arg name="event_uid" type="s" direction="in"/><arg type="s" direction="out"/></method>
+            <method name="SetAlertMinutes"><arg name="minutes" type="i" direction="in"/></method>
             <property name="Events" type="s" access="read"/>`),
         properties: {Events: 'events'},
     },
@@ -155,6 +160,7 @@ const INTERFACES = {
             <method name="Warm"><arg name="context" type="s" direction="in"/></method>
             <method name="Listen"><arg name="context" type="s" direction="in"/></method>
             <method name="Ask"><arg name="text" type="s" direction="in"/><arg name="context" type="s" direction="in"/></method>
+            <method name="AskWithImages"><arg name="text" type="s" direction="in"/><arg name="images" type="aay" direction="in"/><arg name="context" type="s" direction="in"/></method>
             <method name="Stop"/>
             <method name="End"/>
             <method name="Results"><arg name="step" type="t" direction="in"/><arg name="results" type="s" direction="in"/></method>
@@ -172,6 +178,8 @@ const INTERFACES = {
 };
 /** State keys whose property is plain text rather than JSON. */
 const PLAIN = new Set(['updates']);
+/** The states whose shape is checked before they are taken (see `_update`). */
+const CHECKED = {assistant: assistantState, chat: conversation};
 
 // Signals: `changed` (key) when `state[key]` is new; `appeared` (interface), `running-changed` and `assistant-lost`
 // (a request in flight dies) as isled comes and goes; isled's own signals, renamed in `_onSignal`.
@@ -309,6 +317,13 @@ export class Daemon extends Signals.EventEmitter {
             value = !json ? null : PLAIN.has(key) ? json : JSON.parse(json);
         } catch (e) {
             console.warn(`Isle: invalid ${key} from isled: ${e.message}`);
+            if (key in CHECKED)
+                return;
+        }
+        // The assistant and its conversation as they were when one comes that does not read as one: what shows stays.
+        if (key in CHECKED && json && !CHECKED[key](value)) {
+            console.warn(`Isle: ${key} from isled not as expected, ignored`);
+            return;
         }
         this.state[key] = value;
         this.emit('changed', key);
@@ -396,9 +411,11 @@ export class Daemon extends Signals.EventEmitter {
                     }
                     if (error && !quiet)
                         console.warn(`Isle: ${method} failed: ${error.message}`);
-                    // isled's own words: why it would not (Failed), or what was wrong with what it was asked (InvalidArgs).
+                    // isled's own words: why it would not (Failed), what was wrong with what it was asked (InvalidArgs), or the limit
+                    // it reached (LimitsExceeded).
                     const name = error ? Gio.DBusError.get_remote_error(error) : null;
-                    const refused = ['org.freedesktop.DBus.Error.Failed', 'org.freedesktop.DBus.Error.InvalidArgs'].includes(name);
+                    const refused = ['org.freedesktop.DBus.Error.Failed', 'org.freedesktop.DBus.Error.InvalidArgs',
+                        'org.freedesktop.DBus.Error.LimitsExceeded'].includes(name);
                     // "GDBus.Error:org.freedesktop.DBus.Error.Failed: <isled's words>"
                     resolve({result: error ? null : result, error: refused ? error.message.replace(/^GDBus\.Error:[\w.]+:\s*/, '') : null,
                         unknownMethod: name === 'org.freedesktop.DBus.Error.UnknownMethod'});

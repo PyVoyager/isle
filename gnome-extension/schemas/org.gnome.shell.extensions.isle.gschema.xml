@@ -14,10 +14,21 @@
       <choices>
         <choice value="black"/>
         <choice value="glass"/>
+        <choice value="clear"/>
       </choices>
       <default>'black'</default>
       <summary>The island's look</summary>
-      <description>black: Isle's own black island. glass: clear glass over what is behind it, blurred, its edge catching the light.</description>
+      <description>black: Isle's own black island. glass: glass over what is behind it, blurred, its edge catching the light, as dark as glass-tint says. clear: the same glass, clearer: more of what is behind shows through, still blurred, with no tint.</description>
+    </key>
+    <key name="icon-only-tabs" type="b">
+      <default>false</default>
+      <summary>Tabs show their icons only</summary>
+      <description>When on, no tab in the open island's header says its page's name; the tabs look as ever, the open one's pill round its icon alone. The header then asks for less room. Screen readers still read each tab's name.</description>
+    </key>
+    <key name="capture-button" type="b">
+      <default>false</default>
+      <summary>Capture button in the open island</summary>
+      <description>When on, the open island's header has a screenshot button beside the assistant's sparkle: the island closes and GNOME's screenshot tool opens, the shot then shown in the island. Off, the button isn't built.</description>
     </key>
     <key name="open-size" type="s">
       <choices>
@@ -25,8 +36,8 @@
         <choice value="large"/>
       </choices>
       <default>'standard'</default>
-      <summary>How large the open island is</summary>
-      <description>"standard": 600 px wide, its pages 150 px tall. "large": 720 px wide and every page 210 px tall, each laid out for the room (a larger cover, timer ring and month, more rows and cards); the type keeps its size.</description>
+      <summary>How large the island is, closed and open</summary>
+      <description>"standard": 600 px wide, its pages 150 px tall. "large": 720 px wide and every page 210 px tall, each laid out for the room (a larger cover, timer ring and month, more rows and cards), its type 12% larger; alerts' type too; and the closed island a step larger, in a top bar 36 px tall rather than 34.</description>
     </key>
     <key name="clock-date" type="b">
       <default>false</default>
@@ -53,10 +64,11 @@
         <choice value="time"/>
         <choice value="day"/>
         <choice value="date"/>
+        <choice value="date-only"/>
       </choices>
       <default>'time'</default>
       <summary>What Isle's clock in the top bar shows</summary>
-      <description>"time": 20:40. "day": Wed 20:40. "date": Wed 18 Nov 20:40. The time 12- or 24-hour as clock-format says.</description>
+      <description>"time": 20:40. "day": Wed 20:40. "date": Wed 18 Nov 20:40. "date-only": Wed 18 Nov, with no time (the island has it). The time 12- or 24-hour as clock-format says.</description>
     </key>
     <key name="clock-format" type="s">
       <choices>
@@ -66,7 +78,22 @@
       </choices>
       <default>'system'</default>
       <summary>The island's clock</summary>
-      <description>system: as GNOME's own clock is set. 24h: 20:40. 12h: 8:40 PM, with AM or PM. Every time Isle shows follows it.</description>
+      <description>system: as GNOME's own clock is set. 24h: 20:40. 12h: 8:40 PM, with AM or PM (see clock-meridiem). Every time Isle shows follows it.</description>
+    </key>
+    <key name="clock-seconds" type="s">
+      <choices>
+        <choice value="system"/>
+        <choice value="show"/>
+        <choice value="hide"/>
+      </choices>
+      <default>'system'</default>
+      <summary>Seconds on the island's clock</summary>
+      <description>system: as GNOME's own clock is set (Settings → System → Date &amp; Time → Seconds). show: 20:40:15, the clock then changing each second. hide: 20:40, the clock changing each minute. The top bar's clock follows it too.</description>
+    </key>
+    <key name="clock-meridiem" type="b">
+      <default>true</default>
+      <summary>AM or PM beside a 12-hour clock</summary>
+      <description>Off, a 12-hour clock in the island and the top bar shows 8:40 alone, as Isle did before 1.5.3. Times in lists (events, alerts) keep AM or PM.</description>
     </key>
     <key name="language" type="s">
       <choices>
@@ -100,10 +127,10 @@
       <summary>Black top bar beside windows</summary>
       <description>With a see-through or grey top bar: while an app's window reaches the bar (maximized, tiled to the top or moved up there), the bar turns black, so the wallpaper doesn't show above it. The island stays where it is.</description>
     </key>
-    <key name="compact-top-bar" type="b">
-      <default>true</default>
-      <summary>Compact top bar</summary>
-      <description>Smaller text and spacing in the top bar; with the island below the bar, a slimmer bar too.</description>
+    <key name="split-pills" type="b">
+      <default>false</default>
+      <summary>Show a second activity in its own pill</summary>
+      <description>With the Pill shape, a second and third activity at once (music beside the timer or a call) each take a round capsule of their own beside the island, rather than its right end. The Notch shape keeps them in the island.</description>
     </key>
     <key name="island-shape" type="s">
       <choices>
@@ -168,10 +195,24 @@
       <default>3</default>
       <summary>How long the closed island waits before hiding, in seconds</summary>
     </key>
+    <key name="auto-hide-rest" type="s">
+      <choices>
+        <choice value="hidden"/>
+        <choice value="tab"/>
+      </choices>
+      <default>'hidden'</default>
+      <summary>How the hidden island rests</summary>
+      <description>hidden: drawn up out of sight. tab: shrunk to a small flat tab hanging from the middle of the top edge, in the island's look; pointing at it brings the closed island back. For auto-hide; over a full-screen app it always rests out of sight.</description>
+    </key>
     <key name="alerts-over-fullscreen" type="b">
       <default>false</default>
       <summary>Alerts over full-screen apps</summary>
       <description>When on, alerts (notifications, calls, timers…) show over a full-screen app (a video, a game), the island hidden again between them. Off, they wait until the app leaves full screen, as GNOME's own.</description>
+    </key>
+    <key name="reveal-in-fullscreen" type="b">
+      <default>false</default>
+      <summary>Reveal the island by a push at the top edge in full screen</summary>
+      <description>When on, pushing the pointer up against the top edge of a full-screen app, where the closed island would be, brings the island back until the pointer leaves; the app still gets the pointer at the top edge. Off, it stays hidden until full screen ends (unless alerts over full-screen apps is on).</description>
     </key>
     <key name="island-monitor" type="s">
       <choices>
@@ -222,9 +263,9 @@
       <summary>Show Bluetooth alerts</summary>
     </key>
     <key name="alert-bluetooth-battery" type="b">
-      <default>false</default>
+      <default>true</default>
       <summary>Alert when a Bluetooth device's battery is low</summary>
-      <description>At 20, 10 and 5 percent, once per level on the way down, for each connected device that reports its battery; again once it has charged more than 5 points above that level. Like the laptop's low battery, it shows during Do Not Disturb. Off until you turn it on.</description>
+      <description>At 20, 10 and 5 percent, once per level on the way down, for each connected device that reports its battery; again once it has charged more than 5 points above that level. Like the laptop's low battery, it shows during Do Not Disturb.</description>
     </key>
     <key name="alert-caps-lock" type="b">
       <default>true</default>
@@ -232,13 +273,13 @@
     </key>
     <key name="event-alerts" type="b">
       <default>true</default>
-      <summary>Alert before calendar events</summary>
-      <description>An alert before each event with a time, with a Join button when it has a meeting link.</description>
+      <summary>Alert for calendar events</summary>
+      <description>An alert before each event with a time (event-alert-minutes before; none with 0) and another as it starts, with a Join button when it has a meeting link. Events Isle adds to an account calendar remind as long before.</description>
     </key>
     <key name="event-alert-minutes" type="i">
-      <range min="1" max="60"/>
+      <range min="0" max="60"/>
       <default>5</default>
-      <summary>Minutes before an event its alert shows</summary>
+      <summary>Minutes before an event its advance alert shows (0 for the alert at its start only)</summary>
     </key>
     <key name="event-calendar" type="s">
       <default>''</default>
@@ -250,15 +291,20 @@
       <summary>World clocks on the Calendar page</summary>
       <description>A globe on the Calendar page shows the time in the cities of GNOME’s World Clocks.</description>
     </key>
+    <key name="home-cards" type="as">
+      <default>['notifications', 'focus', 'reminders', 'calendar']</default>
+      <summary>The cards Home shows</summary>
+      <description>Page names (music, notifications, focus, reminders, calendar, apps, devices, usage, system) whose card Home shows, in the tabs' order whatever the order here. A card shows only while its page has a tab; Music's only with a track, so it is not picked at first: the cards picked at first always have something to show. With none, Home says where to pick some.</description>
+    </key>
     <key name="hidden-pages" type="as">
       <default>[]</default>
       <summary>Pages left out of the island</summary>
-      <description>Names of the open island’s pages that have no tab: music, notifications, focus, reminders, shelf, calendar. The Apps and Usage pages have their own switches (app-usage, usage-enabled).</description>
+      <description>Names of the open island’s pages that have no tab: home, music, notifications, focus, reminders, shelf, calendar. The Apps, Devices, Usage and System pages have their own switches (app-usage, devices-page, usage-enabled, system-enabled).</description>
     </key>
     <key name="page-order" type="as">
       <default>[]</default>
       <summary>The order of the open island’s tabs</summary>
-      <description>Page names, left to right: music, notifications, focus, reminders, shelf, calendar, apps, devices, usage. Empty for Isle’s own order (as listed); a page left out goes after the one it follows there. The Call tab always comes first, during a call.</description>
+      <description>Page names, left to right: home, music, notifications, focus, reminders, shelf, calendar, apps, devices, usage, system. Empty for Isle’s own order (as listed); a page left out goes after the one it follows there. Home’s cards follow the same order. The Call tab always comes first, during a call.</description>
     </key>
     <key name="app-usage" type="b">
       <default>false</default>
@@ -295,6 +341,22 @@
       <summary>Leave notifications to GNOME's own banners</summary>
       <description>The island then shows no notification alerts; its Notifications page still lists them.</description>
     </key>
+    <key name="tall-notifications" type="b">
+      <default>true</default>
+      <summary>A taller Notifications page</summary>
+      <description>When on, the island open on its Notifications page is taller than on the others by up to three cards (327 px with Size on Standard, 399 on Large), so more show at once, and back to their height on another page. Never past the middle of the display: on a small one it grows by fewer cards, or none.</description>
+    </key>
+    <key name="tall-notifications-fit" type="b">
+      <default>true</default>
+      <summary>The taller Notifications page only as tall as needed</summary>
+      <description>With the taller page on: it grows by as many cards as its notifications need, and is as tall as the other pages with few. Off, it is always at its tallest.</description>
+    </key>
+    <key name="notification-seconds" type="i">
+      <range min="4" max="8"/>
+      <default>4</default>
+      <summary>How long an app's notification stays on the island, in seconds</summary>
+      <description>4 by default, as GNOME's own banner. A critical notification stays 20 seconds and a passing one (a screenshot taken) 2.5, whatever this says. The pointer on an alert holds it, and away from the computer it waits for you.</description>
+    </key>
     <key name="super-v" type="s">
       <choices>
         <choice value="isle"/>
@@ -307,7 +369,7 @@
       <description>"isle": the island's clipboard history. "calendar": the island's Calendar page. "none": nothing. "gnome" is from before and reads as "calendar". With that page left out of the island, it opens the other one. It is GNOME's own shortcut (Super+V and Super+M), so Isle adds none.</description>
     </key>
     <key name="track-peek" type="b">
-      <default>false</default>
+      <default>true</default>
       <summary>Briefly show the new song when the track changes</summary>
     </key>
     <key name="privacy-indicators" type="b">
@@ -342,6 +404,11 @@
       <default>true</default>
       <summary>Keep a history of what you copy</summary>
       <description>Text, links, images and files, stored only on this computer.</description>
+    </key>
+    <key name="clipboard-hide-while-sharing" type="b">
+      <default>true</default>
+      <summary>Hide the clipboard history while sharing</summary>
+      <description>While the screen is shared or recorded, what was copied stays out of the island. Off, the clipboard history stays visible to whoever is watching.</description>
     </key>
     <key name="clipboard-ignored-apps" type="as">
       <default>['org.keepassxc.KeePassXC.desktop', 'com.bitwarden.desktop.desktop', 'bitwarden.desktop', '1password.desktop', 'org.gnome.World.Secrets.desktop', 'org.gnome.seahorse.Application.desktop', 'proton-pass.desktop']</default>
@@ -397,6 +464,11 @@
       <default>[]</default>
       <summary>Shortcut to the AI Usage page</summary>
       <description>Opens the island on the AI Usage page from anywhere, holding the keyboard; pressed again, it closes. None at first.</description>
+    </key>
+    <key name="shortcut-system" type="as">
+      <default>[]</default>
+      <summary>Shortcut to the System Monitor page</summary>
+      <description>Opens the island on the System Monitor page from anywhere, holding the keyboard; pressed again, it closes. None at first.</description>
     </key>
     <key name="voice-shortcut" type="as">
       <default><![CDATA[['<Super>i']]]></default>
@@ -458,14 +530,32 @@
         <choice value="hexagon"/>
         <choice value="drop"/>
         <choice value="ghost"/>
+        <choice value="cat"/>
+        <choice value="bunny"/>
+        <choice value="bull"/>
+        <choice value="star"/>
+        <choice value="shield"/>
+        <choice value="rocket"/>
+        <choice value="chat"/>
+        <choice value="lightbulb"/>
+        <choice value="brain"/>
+        <choice value="book"/>
+        <choice value="mug"/>
+        <choice value="magnifier"/>
+        <choice value="controller"/>
+        <choice value="witch-hat"/>
+        <choice value="paint-brush"/>
+        <choice value="sprout"/>
+        <choice value="watering-can"/>
       </choices>
       <default>'circle'</default>
       <summary>The assistant's shape</summary>
+      <description>One of its round shapes, or an object (a cat, a rocket, a mug…) drawn the same way.</description>
     </key>
     <key name="bot-color" type="s">
       <default>'cloud'</default>
       <summary>The assistant's colour</summary>
-      <description>One of Isle's colours (cloud, ink, peach, coral, amber, mint, teal, sky, lavender, rose, graphite) or a colour as #rrggbb.</description>
+      <description>One of Isle's colours (cloud, ink, peach, coral, amber, mint, teal, sky, lavender, rose, graphite) or a colour as #rrggbb, or "natural": each object shape in its own colours (a round shape as cloud).</description>
     </key>
     <key name="bot-glow" type="s">
       <default>'match'</default>
@@ -495,7 +585,7 @@
     <key name="usage-enabled" type="b">
       <default>true</default>
       <summary>Show AI plan usage</summary>
-      <description>A Usage page and warnings for Claude (signed in with Claude Code), ChatGPT (as Codex last saw it) and Grok, when found.</description>
+      <description>A Usage page and warnings for supported Claude, ChatGPT, Grok, OpenCode and Qwen Code plans.</description>
     </key>
     <key name="usage-claude" type="b">
       <default>true</default>
@@ -505,9 +595,57 @@
       <default>true</default>
       <summary>Show ChatGPT's usage</summary>
     </key>
+    <key name="usage-agy" type="b">
+      <default>false</default>
+      <summary>Show Antigravity's usage</summary>
+      <description>Its limits, read with the official agy (agy --print /usage, which spends no quota) only when the Usage page opens, at most every 30 minutes. Needs agy 1.1.11 or newer and the AI assistant on.</description>
+    </key>
     <key name="usage-grok" type="b">
       <default>true</default>
       <summary>Show Grok's usage</summary>
+    </key>
+    <key name="hover-tabs" type="b">
+      <default>false</default>
+      <summary>Switch tabs on hover</summary>
+      <description>In the open island, resting the pointer on a tab turns to its page, without a click.</description>
+    </key>
+    <key name="compact-song-title" type="b">
+      <default>false</default>
+      <summary>Song title in the closed island</summary>
+      <description>While music plays, the song’s title and artist take the clock’s place in the closed island, cut short past 200 px.</description>
+    </key>
+    <key name="seekbar-wave" type="b">
+      <default>false</default>
+      <summary>The seekbar waves with the music</summary>
+      <description>While a song plays on the open player or lyrics, the played part of the seekbar waves as loud as the music, from cava (which must be installed). Cava runs only then; it listens on this computer and sends nothing anywhere.</description>
+    </key>
+    <key name="lyrics-netease" type="b">
+      <default>false</default>
+      <summary>Look up lyrics on NetEase too</summary>
+      <description>When LRCLIB has no lyrics for a song, ask NetEase Cloud Music (music.163.com), sending the song’s title and artist. Needs lyrics-online.</description>
+    </key>
+    <key name="usage-order" type="as">
+      <default>[]</default>
+      <summary>The order of the AI plans on the Usage page</summary>
+      <description>Provider names, first to last: claude, codex, grok, agy, opencode, qwen. Empty for Isle’s own order (as listed); one left out goes after the one it follows there.</description>
+    </key>
+    <key name="usage-layout" type="s">
+      <choices>
+        <choice value="single"/>
+        <choice value="rows"/>
+        <choice value="columns"/>
+      </choices>
+      <default>'single'</default>
+      <summary>How the AI plans show on the Usage page</summary>
+      <description>single: one plan at a time, scrolled through. rows: every plan on the page, a line each, its limits side by side. columns: every plan on the page side by side, each one’s limits below it.</description>
+    </key>
+    <key name="usage-opencode" type="b">
+      <default>true</default>
+      <summary>Show OpenCode's usage</summary>
+    </key>
+    <key name="usage-qwen" type="b">
+      <default>true</default>
+      <summary>Show Qwen Code's usage</summary>
     </key>
     <key name="usage-warn" type="i">
       <range min="50" max="99"/>
@@ -518,6 +656,36 @@
       <range min="50" max="100"/>
       <default>95</default>
       <summary>Warn again at this share of a limit (%)</summary>
+    </key>
+    <key name="system-enabled" type="b">
+      <default>false</default>
+      <summary>Show the System Monitor page</summary>
+    </key>
+    <key name="system-cpu" type="b">
+      <default>true</default>
+      <summary>Show CPU use</summary>
+    </key>
+    <key name="system-gpu" type="b">
+      <default>true</default>
+      <summary>Show GPU use</summary>
+    </key>
+    <key name="system-memory" type="b">
+      <default>true</default>
+      <summary>Show memory use</summary>
+    </key>
+    <key name="system-network" type="b">
+      <default>true</default>
+      <summary>Show network speeds</summary>
+    </key>
+    <key name="system-network-graph" type="b">
+      <default>false</default>
+      <summary>Network speeds as a graph</summary>
+      <description>When on, the System page's network line draws the last minute's download and upload as a graph beside the two speeds; off, it shows the speeds as words alone ("↓ 1.2 MB/s   ↑ 40 KB/s") and keeps no samples for a graph.</description>
+    </key>
+    <key name="system-interval" type="i">
+      <range min="1" max="10"/>
+      <default>2</default>
+      <summary>Seconds between System Monitor samples</summary>
     </key>
     <key name="chimes" type="b">
       <default>true</default>

@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 zickrian
 
-//! Cover art as local files, downloading remote art (e.g. Spotify's) once.
-
 use std::fs;
 use std::path::PathBuf;
 use std::time::Duration;
@@ -41,6 +39,9 @@ pub fn download(art_url: &str) -> anyhow::Result<String> {
         let temp = path.with_extension("tmp");
         fs::write(&temp, bytes)?;
         fs::rename(temp, &path)?;
+        if let Some(dir) = path.parent() {
+            crate::store::prune_newest(dir, crate::store::CACHED_SONGS);
+        }
     }
     Ok(path.to_string_lossy().into_owned())
 }

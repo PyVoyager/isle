@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 zickrian
 
-//! Codex: `isled --agent-hook codex` hooks in hooks.json for approvals and done. A Codex before 0.124 gets
-//! a `notify` in config.toml instead (done alone), and only when no other program has it.
-
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, bail};
@@ -11,13 +8,11 @@ use toml_edit::{Array, DocumentMut, Item, value};
 
 use super::file;
 use super::json_hooks::{self, Spec};
+use crate::assistant::Installed;
 
-/// The hook events Isle listens to; an approval waits for the user's answer up to ten minutes.
-pub const SPEC: Spec = Spec {
-    events: &[("PermissionRequest", Some(600)), ("Stop", None)],
-    mark: "--agent-hook codex",
-    retired: &[],
-};
+/// The hook events Isle listens to (isle-core's, the same on Windows); an approval waits for the user's answer
+/// up to ten minutes.
+pub const SPEC: Spec = isle_core::agents::hooks::CODEX;
 /// The first Codex with hooks.
 const HOOKS_SINCE: (u32, u32) = (0, 124);
 
