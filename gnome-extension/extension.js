@@ -47,8 +47,9 @@ export default class IsleExtension extends Extension {
             setLanguage(this._settings.get_string('language'));
             if (!this._locked) {
                 const deciding = this._controller?.takeDeciding();
+                const resultsTarget = this._controller?.resultsTarget;
                 this._controller?.destroy({keepOperations: true});
-                this._controller = new Controller(this, {deciding});
+                this._controller = new Controller(this, {deciding, resultsTarget});
             }
         });
         // Text Size, a display or Settings → Size changed what fits: at a new zoom the island is built anew, as

@@ -199,7 +199,7 @@ function waitsWhileAway(alert) {
 /** Builds the island a part at a time, then decides what it shows until `destroy`. */
 export class Controller {
     /** Starts building on idle; nothing shows until `_buildIsland`. */
-    constructor(extension, {deciding = null} = {}) {
+    constructor(extension, {deciding = null, resultsTarget = null} = {}) {
         this._extension = extension;
         this._pendingDeciding = deciding;
         this._settings = extension.getSettings();
@@ -207,8 +207,9 @@ export class Controller {
         Format.setClockFormat(this._settings.get_string('clock-format'), this._settings.get_boolean('clock-meridiem'),
             this._settings.get_string('clock-seconds'));
         this._daemon = new Daemon();
-        // Shared across live language reloads so an in-flight batch's Results reach the active daemon.
-        this._resultsTarget = deciding?.resultsTarget ?? {daemon: this._daemon};
+        // Shared across live language reloads so an in-flight batch's Results reach the active daemon,
+        // and bumped when isled restarts so stale batches cannot answer a new request's step.
+        this._resultsTarget = resultsTarget ?? deciding?.resultsTarget ?? {daemon: this._daemon, generation: 0};
         this._resultsTarget.daemon = this._daemon;
         // Heard once everything listening is built (see `_connectAll`).
         this._daemon.hold();
@@ -3419,8 +3420,11 @@ export class Controller {
             this._voiceStep = state.step;
             const step = state.step;
             const resultsTarget = this._resultsTarget;
-            runActions(state.actions, this._voiceActions()).then(results =>
-                resultsTarget.daemon?.call('assistant', 'Results', step, JSON.stringify(results)));
+            const generation = resultsTarget.generation;
+            runActions(state.actions, this._voiceActions()).then(results => {
+                if (resultsTarget.generation === generation)
+                    resultsTarget.daemon?.call('assistant', 'Results', step, JSON.stringify(results));
+            });
         }
         this._syncAssistantBusy();
         if (!this._voiceOpen) {
@@ -3567,6 +3571,11 @@ export class Controller {
             this._setKeyboard(true);
         else
             this._askInAlert(action);
+    }
+
+    /** Shared Results target handed across live language reloads. */
+    get resultsTarget() {
+        return this._resultsTarget;
     }
 
     /** Hands over a pending command confirmation so a live reload keeps it waiting. */
@@ -3721,6 +3730,7 @@ export class Controller {
         // isled counts its answers and batches of actions from 0 again.
         this._voiceTurn = 0;
         this._voiceStep = 0;
+        this._resultsTarget.generation++;
         if (this._voiceInBackground) {
             this._voiceInBackground = false;
             this._syncAssistantBusy();
