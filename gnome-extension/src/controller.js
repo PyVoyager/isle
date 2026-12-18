@@ -207,6 +207,9 @@ export class Controller {
         Format.setClockFormat(this._settings.get_string('clock-format'), this._settings.get_boolean('clock-meridiem'),
             this._settings.get_string('clock-seconds'));
         this._daemon = new Daemon();
+        // Shared across live language reloads so an in-flight batch's Results reach the active daemon.
+        this._resultsTarget = deciding?.resultsTarget ?? {daemon: this._daemon};
+        this._resultsTarget.daemon = this._daemon;
         // Heard once everything listening is built (see `_connectAll`).
         this._daemon.hold();
         this._timeouts = new Map();
@@ -3415,8 +3418,9 @@ export class Controller {
         if (ours && state.phase === 'acting' && state.step !== this._voiceStep) {
             this._voiceStep = state.step;
             const step = state.step;
+            const resultsTarget = this._resultsTarget;
             runActions(state.actions, this._voiceActions()).then(results =>
-                this._daemon.call('assistant', 'Results', step, JSON.stringify(results)));
+                resultsTarget.daemon?.call('assistant', 'Results', step, JSON.stringify(results)));
         }
         this._syncAssistantBusy();
         if (!this._voiceOpen) {
@@ -3582,6 +3586,7 @@ export class Controller {
             action: entry.action,
             resolve: entry.resolve,
             deadline: entry.deadline,
+            resultsTarget: this._resultsTarget,
             assistantSeen: this._assistantSeen,
             voiceInBackground: this._voiceInBackground || this._voiceOpen,
             voiceTurn: this._voiceTurn,
@@ -3942,6 +3947,8 @@ export class Controller {
         this._audio.destroy();
         this._notifications.destroy();
         this._topBar.destroy();
+        if (!keepOperations && this._resultsTarget)
+            this._resultsTarget.daemon = null;
         this._daemon.destroy();
         this._settings = null;
         Format.release();
@@ -3983,6 +3990,8 @@ export class Controller {
         Alerts.stopWatching();
         if (!keepOperations && this._daemon?.running)
             this._daemon.call('share', 'Stop');
+        if (!keepOperations && this._resultsTarget)
+            this._resultsTarget.daemon = null;
         if (!keepOperations)
             stopPending();
         if (this._pendingDeciding) {
