@@ -8,6 +8,7 @@ import GObject from 'gi://GObject';
 import St from 'gi://St';
 
 import {VERTICAL, px} from '../compat.js';
+import {_} from '../i18n.js';
 import {label} from '../widgets.js';
 import * as Monitor from '../systemMonitor.js';
 import {Page} from './page.js';
@@ -371,9 +372,9 @@ export const SystemPage = GObject.registerClass({
     /** A stable four-line list, with a centred note when nothing is selected (or the switch is off). */
     _build() {
         this._rows = {
-            cpu: new SystemRow('CPU'),
-            memory: new SystemRow('Memory'),
-            gpu: new SystemRow('GPU'),
+            cpu: new SystemRow(_('CPU')),
+            memory: new SystemRow(_('Memory')),
+            gpu: new SystemRow(_('GPU')),
             network: this._networkRow(),
         };
         this._list = new St.BoxLayout({...VERTICAL, style_class: 'isle-system-list', x_expand: true});
@@ -404,7 +405,7 @@ export const SystemPage = GObject.registerClass({
 
     /** The network line as Settings → Network graph has it. */
     _networkRow() {
-        return new SystemRow('Network', {network: true, graph: this._networkGraph});
+        return new SystemRow(_('Network'), {network: true, graph: this._networkGraph});
     }
 
     _readSettings() {
@@ -450,10 +451,10 @@ export const SystemPage = GObject.registerClass({
         this._list.visible = any;
         this._empty.visible = !any;
         if (!any) {
-            this._emptyTitle.text = this._enabled ? 'No metrics selected' : 'System monitor off';
+            this._emptyTitle.text = this._enabled ? _('No metrics selected') : _('System monitor off');
             this._emptyHint.text = this._enabled
-                ? 'Turn on CPU, memory, GPU or network in Settings.'
-                : 'Turn it on in Settings.';
+                ? _('Turn on CPU, memory, GPU or network in Settings.')
+                : _('Turn it on in Settings.');
         }
         this.markCold();
     }
@@ -584,7 +585,7 @@ export const SystemPage = GObject.registerClass({
             if (usage !== null)
                 this._rows.cpu.setLevel(usage / 100, `${Math.round(usage)}%`, {detail: heat, detailLevel: heatLevel});
             else if (!cpu || !keeps(this._rows.cpu))
-                this._rows.cpu.setLevel(0, cpu ? '—' : 'Unavailable', {detail: cpu ? heat : '', detailLevel: cpu ? heatLevel : null, unavailable: true});
+                this._rows.cpu.setLevel(0, cpu ? '—' : _('Unavailable'), {detail: cpu ? heat : '', detailLevel: cpu ? heatLevel : null, unavailable: true});
         }
 
         if (flags.memory) {
@@ -593,7 +594,7 @@ export const SystemPage = GObject.registerClass({
                 const amount = Monitor.formatBytesOf(memory.usedKb * 1024, memory.totalKb * 1024);
                 this._rows.memory.setLevel(memory.share, `${Math.round(memory.share * 100)}%`, {detail: amount});
             } else {
-                this._rows.memory.setLevel(0, 'Unavailable', {unavailable: true});
+                this._rows.memory.setLevel(0, _('Unavailable'), {unavailable: true});
             }
         }
 
@@ -601,7 +602,7 @@ export const SystemPage = GObject.registerClass({
             if (gpu?.status === 'ok')
                 this._rows.gpu.setLevel(gpu.percent / 100, `${gpu.percent}%`);
             else if (gpu?.status !== 'waiting')
-                this._rows.gpu.setLevel(0, gpu?.status === 'unsupported' ? 'Not supported' : 'Unavailable', {unavailable: true});
+                this._rows.gpu.setLevel(0, gpu?.status === 'unsupported' ? _('Not supported') : _('Unavailable'), {unavailable: true});
             else if (!keeps(this._rows.gpu))
                 this._rows.gpu.setLevel(0, '—', {unavailable: true});
         }
@@ -636,9 +637,9 @@ export const SystemPage = GObject.registerClass({
             } else if (interfaces.size === 0 || !keeps(this._rows.network)) {
                 this._netHistory = {down: [], up: [], at: 0};
                 if (this._networkGraph)
-                    this._rows.network.setNetwork([], [], interfaces.size > 0 ? '—' : 'Unavailable', '', {unavailable: true});
+                    this._rows.network.setNetwork([], [], interfaces.size > 0 ? '—' : _('Unavailable'), '', {unavailable: true});
                 else
-                    this._rows.network.setText(interfaces.size > 0 ? '—' : 'Unavailable', {unavailable: true});
+                    this._rows.network.setText(interfaces.size > 0 ? '—' : _('Unavailable'), {unavailable: true});
             }
         }
 

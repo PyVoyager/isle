@@ -740,7 +740,7 @@ export const VoiceView = GObject.registerClass({
         }
         // Use the selected capture, never a later clipboard selection or a different draft.
         const pending = this._captureRead = new Gio.Cancellable();
-        this._showNote('Attaching screenshot…');
+        this._showNote(_('Attaching screenshot…'));
         try {
             const bytes = await screenshotAttachment(file, pending);
             if (pending.is_cancelled() || !this.typing)
@@ -752,7 +752,7 @@ export const VoiceView = GObject.registerClass({
                 this._addImage(bytes, bytes.get_data());
         } catch {
             if (!pending.is_cancelled() && this.typing)
-                this._showNote('Could not read the screenshot. Paste it with Ctrl+V instead.');
+                this._showNote(_('Could not read the screenshot. Paste it with Ctrl+V instead.'));
         } finally {
             if (pending === this._captureRead)
                 this._captureRead = null;
@@ -836,7 +836,7 @@ export const VoiceView = GObject.registerClass({
             this.emit('size-changed');
             if (this.typing)
                 this._entry.grab_key_focus();
-        }, {size: 10, accessibleName: 'Remove image'});
+        }, {size: 10, accessibleName: _('Remove image')});
         onUiScale(remove, scale => remove.set_translation(16 * scale, -16 * scale, 0));
         card.add_child(remove);
         this._attachments.add_child(card);
@@ -1267,7 +1267,7 @@ export function openSetUp(model, shortcut = 'Super+I') {
     const program = GLib.find_program_in_path('isle-setup-voice') ??
         GLib.build_filenamev([GLib.get_home_dir(), '.local', 'bin', 'isle-setup-voice']);
     // What to do next, naming the shortcut as set (passed as an argument, never part of the script).
-    const next = shortcut ? `Press ${shortcut} and speak.` : 'Press the mic in the island and speak.';
+    const next = shortcut ? _('Press {shortcut} and speak.', {shortcut}) : _('Press the mic in the island and speak.');
     return GLib.file_test(program, GLib.FileTest.IS_EXECUTABLE) && inTerminal(['bash', '-c', SET_UP, 'isle', next,
         program, ...model ? [model] : []]);
 }

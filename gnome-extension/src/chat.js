@@ -623,7 +623,7 @@ export const ChatView = GObject.registerClass({
             this._first--;
             height += made.row.get_preferred_height(width)[1] + (made.time?.get_preferred_height(width)[1] ?? 0);
         }
-        this._title.text = 'Conversation';
+        this._title.text = _('Conversation');
         this._measuredFor = null;
         // Made above what shows: it stays where it is (see the adjustment's `upper`).
         this._prepended = keepPlace && height > 0;

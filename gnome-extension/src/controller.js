@@ -553,9 +553,9 @@ export class Controller {
             const fresh = sharing => ({
                 key: 'capture', priority: 'instant', transient: true, icon: 'isle-capture', motion: 'rise',
                 gicon: sharing ? null : new Gio.FileIcon({file}),
-                title: 'Screenshot copied', subtitle: 'Paste with Ctrl+V', tone: 'neutral', duration: 4500, fresh,
+                title: _('Screenshot copied'), subtitle: _('Paste with Ctrl+V'), tone: 'neutral', duration: 4500, fresh,
                 action: !sharing && this._voiceBound && !this._voiceWorking ? {
-                    label: 'Attach',
+                    label: _('Attach'),
                     callback: () => {
                         if (this._sharing || !this._voiceBound || this._voiceWorking)
                             return;
@@ -3245,7 +3245,7 @@ export class Controller {
             this._voice.setHistory([...this._history, sent]);
         }
         const request = ++this._listenRequest;
-        this._voice.setState({phase: 'thinking', heard: text || (images.length > 0 ? 'Image' : '')});
+        this._voice.setState({phase: 'thinking', heard: text || (images.length > 0 ? _('Image') : '')});
         this._render();
         let json;
         try {

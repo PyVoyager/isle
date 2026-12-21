@@ -273,7 +273,7 @@ export const ExpandedView = GObject.registerClass({
             return;
         if (on) {
             const capture = this._captureButton = iconButton('isle-capture', 'isle-button-flat isle-header-settings',
-                () => this.emit('capture-requested'), {size: 15, accessibleName: 'Take a screenshot'});
+                () => this.emit('capture-requested'), {size: 15, accessibleName: _('Take a screenshot')});
             // An image, as the gear's: dimmed alike, lit under the pointer.
             capture.child.opacity = SETTINGS_OPACITY;
             capture.connect('notify::hover', () => capture.child.ease({opacity: capture.hover ? 255 : SETTINGS_OPACITY, duration: 120}));

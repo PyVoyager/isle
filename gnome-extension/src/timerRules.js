@@ -1,22 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 zickrian
 
+import {N_} from './i18n.js';
+
 /** The numbers the Timer page sets, in the order of its rows (isled's config keys), with their limits. */
 export const LENGTHS = [
-    {key: 'focus_minutes', label: 'Work', min: 1, max: 180, held: true,
-        field: 'Set work minutes', less: 'Shorter work', more: 'Longer work'},
-    {key: 'short_break_minutes', label: 'Break', min: 1, max: 60, held: true,
-        field: 'Set break minutes', less: 'Shorter break', more: 'Longer break'},
-    {key: 'long_break_minutes', label: 'Long break', min: 1, max: 120, held: true,
-        field: 'Set long break minutes', less: 'Shorter long break', more: 'Longer long break'},
-    {key: 'sessions_before_long_break', label: 'Sessions', min: 1, max: 12, held: false,
-        field: 'Set sessions before a long break', less: 'Fewer sessions', more: 'More sessions'},
+    {key: 'focus_minutes', label: N_('Work'), min: 1, max: 180, held: true,
+        field: N_('Set work minutes'), less: N_('Shorter work'), more: N_('Longer work')},
+    {key: 'short_break_minutes', label: N_('Break'), min: 1, max: 60, held: true,
+        field: N_('Set break minutes'), less: N_('Shorter break'), more: N_('Longer break')},
+    {key: 'long_break_minutes', label: N_('Long break'), min: 1, max: 120, held: true,
+        field: N_('Set long break minutes'), less: N_('Shorter long break'), more: N_('Longer long break')},
+    {key: 'sessions_before_long_break', label: N_('Sessions'), min: 1, max: 12, held: false,
+        field: N_('Set sessions before a long break'), less: N_('Fewer sessions'), more: N_('More sessions')},
 ];
 
 /** What starts on its own once the phase before it ends, as the page's switches say it (`Auto` on Windows). */
 export const SWITCHES = [
-    {key: 'auto_start_breaks', label: 'Auto-start breaks'},
-    {key: 'auto_start_focus', label: 'Auto-start focus'},
+    {key: 'auto_start_breaks', label: N_('Auto-start breaks')},
+    {key: 'auto_start_focus', label: N_('Auto-start focus')},
 ];
 
 /** The minutes typed in `text`, kept to `min`..`max`; null when it holds no number. */

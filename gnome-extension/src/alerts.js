@@ -824,8 +824,8 @@ export function captureFailed() {
         key: 'capture',
         icon: 'isle-capture',
         motion: 'shake',
-        title: 'Couldn’t take a screenshot',
-        subtitle: 'Close other dialogs, then try again',
+        title: _('Couldn’t take a screenshot'),
+        subtitle: _('Close other dialogs, then try again'),
         tone: 'bad',
         duration: STATUS_DURATION,
     };

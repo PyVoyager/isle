@@ -89,7 +89,7 @@ class TimerPage extends Page {
         const steppers = new St.BoxLayout({...VERTICAL, style_class: 'isle-steppers', y_align: Clutter.ActorAlign.CENTER});
         for (const length of FRONT_LENGTHS)
             steppers.add_child(this._buildStepper(length));
-        this._moreButton = this._buildRowButton('More', 'isle-stepper-name', 'isle-timer-more');
+        this._moreButton = this._buildRowButton(N_('More'), 'isle-stepper-name', 'isle-timer-more');
         this._moreButton.accessible_name = _('More timer settings');
         const chevron = new St.Icon({gicon: icon('isle-chevron-right-symbolic'), icon_size: iconSize(10), opacity: 178,
             y_align: Clutter.ActorAlign.CENTER});

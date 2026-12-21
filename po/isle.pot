@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Isle\n"
 "Report-Msgid-Bugs-To: https://github.com/zickrian/isle/issues\n"
-"POT-Creation-Date: 2026-12-19 00:35+0500\n"
+"POT-Creation-Date: 2026-12-21 03:48-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -86,6 +86,12 @@ msgstr ""
 #: gnome-extension/prefs.js:150
 #, no-javascript-format
 msgid "Reset"
+msgstr ""
+
+#: gnome-extension/prefs.js:165
+#, no-javascript-format
+msgid ""
+"A notch-style island for GNOME. © 2026 zickrian, free software under the GPL."
 msgstr ""
 
 #: gnome-extension/prefs.js:173 gnome-extension/prefs.js:1089
@@ -542,7 +548,8 @@ msgstr ""
 msgid "Visual and sound alert when battery drops to this level"
 msgstr ""
 
-#: gnome-extension/prefs.js:433
+#: gnome-extension/prefs.js:433 gnome-extension/prefs.js:1378
+#: gnome-extension/src/pages/system.js:408
 #, no-javascript-format
 msgid "Network"
 msgstr ""
@@ -713,6 +720,18 @@ msgstr ""
 msgid ""
 "Text, links, images and files you copy. Passwords from password managers are "
 "never kept."
+msgstr ""
+
+#: gnome-extension/prefs.js:503
+#, no-javascript-format
+msgid "Hide clipboard history while sharing"
+msgstr ""
+
+#: gnome-extension/prefs.js:504
+#, no-javascript-format
+msgid ""
+"While you share or record your screen, nothing copied shows in the island. "
+"Off, it stays visible; anyone watching can see it."
 msgstr ""
 
 #: gnome-extension/prefs.js:514
@@ -899,6 +918,36 @@ msgstr ""
 msgid "A little room between the closed island and the windows below"
 msgstr ""
 
+#: gnome-extension/prefs.js:578
+#, no-javascript-format
+msgid "Split pills"
+msgstr ""
+
+#: gnome-extension/prefs.js:579
+#, no-javascript-format
+msgid "Show a second activity in its own pill"
+msgstr ""
+
+#: gnome-extension/prefs.js:581
+#, no-javascript-format
+msgid "Capture button"
+msgstr ""
+
+#: gnome-extension/prefs.js:582
+#, no-javascript-format
+msgid "A screenshot button in the open island, beside the AI sparkle"
+msgstr ""
+
+#: gnome-extension/prefs.js:583
+#, no-javascript-format
+msgid "Icon-only tabs"
+msgstr ""
+
+#: gnome-extension/prefs.js:584
+#, no-javascript-format
+msgid "Tabs show their icons only, for a clean, simple island"
+msgstr ""
+
 #: gnome-extension/prefs.js:599
 #, no-javascript-format
 msgid "12- or 24-hour, wherever Isle shows the time"
@@ -1078,6 +1127,72 @@ msgstr ""
 msgid "Seconds without the pointer on the island"
 msgstr ""
 
+#: gnome-extension/prefs.js:652
+#, no-javascript-format
+msgid "Reveal in full screen"
+msgstr ""
+
+#: gnome-extension/prefs.js:653
+#, no-javascript-format
+msgid ""
+"Push the pointer up against the top of a full-screen app to show the island"
+msgstr ""
+
+#: gnome-extension/prefs.js:654
+#, no-javascript-format
+msgid "Dots when the camera, microphone or screen sharing is in use"
+msgstr ""
+
+#: gnome-extension/prefs.js:654
+#, no-javascript-format
+msgid "Privacy indicators"
+msgstr ""
+
+#: gnome-extension/prefs.js:655 gnome-extension/src/alerts.js:59
+#, no-javascript-format
+msgid "Display"
+msgstr ""
+
+#: gnome-extension/prefs.js:655
+#, no-javascript-format
+msgid "With more than one display, where the island is"
+msgstr ""
+
+#: gnome-extension/prefs.js:656
+#, no-javascript-format
+msgid "Main display"
+msgstr ""
+
+#: gnome-extension/prefs.js:657
+#, no-javascript-format
+msgid "Display in use"
+msgstr ""
+
+#: gnome-extension/prefs.js:658
+#, no-javascript-format
+msgid "All displays"
+msgstr ""
+
+#: gnome-extension/prefs.js:661
+#, no-javascript-format
+msgid "Rest as"
+msgstr ""
+
+#: gnome-extension/prefs.js:661
+#, no-javascript-format
+msgid "Where the hidden island waits for the pointer"
+msgstr ""
+
+#: gnome-extension/prefs.js:662
+#, no-javascript-format
+msgid "Out of sight"
+msgstr ""
+
+#: gnome-extension/prefs.js:663
+#, no-javascript-format
+msgid "A small tab"
+msgstr ""
+
 #: gnome-extension/prefs.js:681 gnome-extension/prefs.js:1080
 #: gnome-extension/src/expanded.js:43
 #, no-javascript-format
@@ -1236,7 +1351,9 @@ msgstr ""
 msgid "Day and time"
 msgstr ""
 
-#: gnome-extension/prefs.js:1035
+#: gnome-extension/prefs.js:1035 gnome-extension/src/pages/calendar.js:428
+#: gnome-extension/src/pages/calendar.js:924
+#: gnome-extension/src/pages/calendar.js:1521
 #, no-javascript-format
 msgid "Time"
 msgstr ""
@@ -1272,7 +1389,8 @@ msgid ""
 "While a window reaches the top bar, maximized or tiled, the bar turns black"
 msgstr ""
 
-#: gnome-extension/prefs.js:1077 gnome-extension/src/expanded.js:40
+#: gnome-extension/prefs.js:1077 gnome-extension/prefs.js:1286
+#: gnome-extension/src/expanded.js:40
 #, no-javascript-format
 msgid "Home"
 msgstr ""
@@ -1341,7 +1459,8 @@ msgstr ""
 msgid "Devices"
 msgstr ""
 
-#: gnome-extension/prefs.js:1090
+#: gnome-extension/prefs.js:1090 gnome-extension/prefs.js:1209
+#: gnome-extension/prefs.js:1373
 #, no-javascript-format
 msgid "System Monitor"
 msgstr ""
@@ -1399,6 +1518,11 @@ msgid ""
 "Sign in to an AI app (Claude Code, Codex, Grok, OpenCode…) to see your plan"
 msgstr ""
 
+#: gnome-extension/prefs.js:1209
+#, no-javascript-format
+msgid "Live CPU, GPU, memory and network usage"
+msgstr ""
+
 #: gnome-extension/prefs.js:1212
 #, no-javascript-format
 msgid "The ✦ in the open island and its shortcut"
@@ -1414,7 +1538,7 @@ msgstr ""
 msgid "Move down: the tab goes right"
 msgstr ""
 
-#: gnome-extension/prefs.js:1236
+#: gnome-extension/prefs.js:1236 gnome-extension/prefs.js:1337
 #, no-javascript-format
 msgid "Reset Order"
 msgstr ""
@@ -1427,6 +1551,93 @@ msgstr ""
 #: gnome-extension/prefs.js:1268
 #, no-javascript-format
 msgid "The island keeps at least one page"
+msgstr ""
+
+#: gnome-extension/prefs.js:1286
+#, no-javascript-format
+msgid "What Home shows. Pick fewer for a cleaner island."
+msgstr ""
+
+#: gnome-extension/prefs.js:1317
+#, no-javascript-format
+msgid "Order"
+msgstr ""
+
+#: gnome-extension/prefs.js:1318
+#, no-javascript-format
+msgid "Which plan comes first on the Usage page."
+msgstr ""
+
+#: gnome-extension/prefs.js:1335
+#, no-javascript-format
+msgid "Move down"
+msgstr ""
+
+#: gnome-extension/prefs.js:1335
+#, no-javascript-format
+msgid "Move up"
+msgstr ""
+
+#: gnome-extension/prefs.js:1338
+#, no-javascript-format
+msgid "Put the plans back in Isle’s own order"
+msgstr ""
+
+#: gnome-extension/prefs.js:1375 gnome-extension/src/pages/home.js:638
+#: gnome-extension/src/pages/system.js:375
+#, no-javascript-format
+msgid "CPU"
+msgstr ""
+
+#: gnome-extension/prefs.js:1375
+#, no-javascript-format
+msgid "Combined use across all processors, and their temperature"
+msgstr ""
+
+#: gnome-extension/prefs.js:1376 gnome-extension/src/pages/system.js:377
+#, no-javascript-format
+msgid "GPU"
+msgstr ""
+
+#: gnome-extension/prefs.js:1376
+#, no-javascript-format
+msgid "Use as AMD, Intel or NVIDIA graphics report it"
+msgstr ""
+
+#: gnome-extension/prefs.js:1377 gnome-extension/src/pages/home.js:638
+#: gnome-extension/src/pages/system.js:376
+#, no-javascript-format
+msgid "Memory"
+msgstr ""
+
+#: gnome-extension/prefs.js:1377
+#, no-javascript-format
+msgid "Used and total RAM, and its share"
+msgstr ""
+
+#: gnome-extension/prefs.js:1378
+#, no-javascript-format
+msgid "Download and upload speeds"
+msgstr ""
+
+#: gnome-extension/prefs.js:1379
+#, no-javascript-format
+msgid "Download and upload as a graph beside their speeds"
+msgstr ""
+
+#: gnome-extension/prefs.js:1379
+#, no-javascript-format
+msgid "Network graph"
+msgstr ""
+
+#: gnome-extension/prefs.js:1380
+#, no-javascript-format
+msgid "Refresh interval"
+msgstr ""
+
+#: gnome-extension/prefs.js:1380
+#, no-javascript-format
+msgid "Seconds between samples while the page is open"
 msgstr ""
 
 #: gnome-extension/prefs.js:1400
@@ -1498,6 +1709,16 @@ msgstr ""
 msgid "Remove this city"
 msgstr ""
 
+#: gnome-extension/prefs.js:1498
+#, no-javascript-format
+msgid "Beside the 12-hour clock in the island and the top bar"
+msgstr ""
+
+#: gnome-extension/prefs.js:1498
+#, no-javascript-format
+msgid "Show AM/PM"
+msgstr ""
+
 #: gnome-extension/prefs.js:1518
 #, no-javascript-format
 msgid "Add a City"
@@ -1559,6 +1780,11 @@ msgstr ""
 msgid "what Antigravity answers with"
 msgstr ""
 
+#: gnome-extension/prefs.js:1798
+#, no-javascript-format
+msgid "Not signed in now: sign in with {app} and its limits show again"
+msgstr ""
+
 #: gnome-extension/prefs.js:1802
 #, no-javascript-format
 msgid "Signed in with Claude Code"
@@ -1593,6 +1819,25 @@ msgstr ""
 msgid ""
 "Shows once Qwen Code uses an Alibaba Cloud Token or Coding Plan, read with "
 "the Bailian CLI (bl)"
+msgstr ""
+
+#: gnome-extension/prefs.js:1842
+#, no-javascript-format
+msgid "Seekbar moves with the music"
+msgstr ""
+
+#: gnome-extension/prefs.js:1843
+#, no-javascript-format
+msgid ""
+"The played part swells as loud as the song, from cava, only while the player "
+"is open"
+msgstr ""
+
+#: gnome-extension/prefs.js:1846
+#, no-javascript-format
+msgid ""
+"Needs cava: install it from your distribution’s packages (for example, sudo "
+"apt install cava)"
 msgstr ""
 
 #: gnome-extension/prefs.js:1915 gnome-extension/prefs.js:1916
@@ -1651,6 +1896,8 @@ msgid "With Super, Ctrl or Alt"
 msgstr ""
 
 #: gnome-extension/prefs.js:2014 gnome-extension/prefs.js:2070
+#: gnome-extension/src/pages/calendar.js:1282
+#: gnome-extension/src/pages/calendar.js:1431
 #, no-javascript-format
 msgid "Cancel"
 msgstr ""
@@ -1670,7 +1917,7 @@ msgstr ""
 msgid "Everything you copied is removed. Pinned items stay."
 msgstr ""
 
-#: gnome-extension/prefs.js:2137
+#: gnome-extension/prefs.js:2137 gnome-extension/src/pages/home.js:673
 #, no-javascript-format
 msgid "today"
 msgstr ""
@@ -2145,6 +2392,23 @@ msgid_plural "{what} and {count} more…"
 msgstr[0] ""
 msgstr[1] ""
 
+#: gnome-extension/src/actionRules.js:274
+#, no-javascript-format
+msgid ""
+"{name} can’t read pictures. Ask in words, or pick Claude Code, Codex or "
+"opencode in Settings → Assistant."
+msgstr ""
+
+#: gnome-extension/src/actionRules.js:276
+#, no-javascript-format
+msgid "Up to {max} pictures go with one request. Remove one to add another."
+msgstr ""
+
+#: gnome-extension/src/actionRules.js:278
+#, no-javascript-format
+msgid "That picture is over {mb} MB. Copy a smaller one, or a part of it."
+msgstr ""
+
 #: gnome-extension/src/alerts.js:45
 #, no-javascript-format
 msgid "Volume"
@@ -2191,11 +2455,6 @@ msgstr ""
 #: gnome-extension/src/alerts.js:54 gnome-extension/src/alerts.js:55
 #, no-javascript-format
 msgid "Camera"
-msgstr ""
-
-#: gnome-extension/src/alerts.js:59
-#, no-javascript-format
-msgid "Display"
 msgstr ""
 
 #: gnome-extension/src/alerts.js:63
@@ -2553,7 +2812,7 @@ msgstr ""
 msgid "Update its package to get it"
 msgstr ""
 
-#: gnome-extension/src/alerts.js:767 gnome-extension/src/controller.js:3272
+#: gnome-extension/src/alerts.js:767 gnome-extension/src/controller.js:3279
 #, no-javascript-format
 msgid "Isle’s service isn’t running"
 msgstr ""
@@ -2604,6 +2863,16 @@ msgstr ""
 msgid "Isle Assistant · Click to read more"
 msgstr ""
 
+#: gnome-extension/src/alerts.js:827
+#, no-javascript-format
+msgid "Couldn’t take a screenshot"
+msgstr ""
+
+#: gnome-extension/src/alerts.js:828
+#, no-javascript-format
+msgid "Close other dialogs, then try again"
+msgstr ""
+
 #: gnome-extension/src/alerts.js:840
 #, no-javascript-format
 msgid "Recording screen"
@@ -2615,8 +2884,8 @@ msgid "Stop it from the red dot in the island"
 msgstr ""
 
 #: gnome-extension/src/alerts.js:843 gnome-extension/src/chat.js:323
-#: gnome-extension/src/chat.js:434 gnome-extension/src/pages/shelf.js:242
-#: gnome-extension/src/voice.js:385
+#: gnome-extension/src/chat.js:434 gnome-extension/src/pages/home.js:384
+#: gnome-extension/src/pages/shelf.js:242 gnome-extension/src/voice.js:385
 #, no-javascript-format
 msgid "Stop"
 msgstr ""
@@ -2711,6 +2980,91 @@ msgstr ""
 msgid "Graphite"
 msgstr ""
 
+#: gnome-extension/src/botMascots.js:8
+#, no-javascript-format
+msgid "Cat"
+msgstr ""
+
+#: gnome-extension/src/botMascots.js:18
+#, no-javascript-format
+msgid "Bunny"
+msgstr ""
+
+#: gnome-extension/src/botMascots.js:27
+#, no-javascript-format
+msgid "Bull"
+msgstr ""
+
+#: gnome-extension/src/botMascots.js:39
+#, no-javascript-format
+msgid "Star"
+msgstr ""
+
+#: gnome-extension/src/botMascots.js:45
+#, no-javascript-format
+msgid "Shield"
+msgstr ""
+
+#: gnome-extension/src/botMascots.js:54
+#, no-javascript-format
+msgid "Rocket"
+msgstr ""
+
+#: gnome-extension/src/botMascots.js:65
+#, no-javascript-format
+msgid "Speech bubble"
+msgstr ""
+
+#: gnome-extension/src/botMascots.js:71
+#, no-javascript-format
+msgid "Light bulb"
+msgstr ""
+
+#: gnome-extension/src/botMascots.js:80
+#, no-javascript-format
+msgid "Brain"
+msgstr ""
+
+#: gnome-extension/src/botMascots.js:86
+#, no-javascript-format
+msgid "Book"
+msgstr ""
+
+#: gnome-extension/src/botMascots.js:97
+#, no-javascript-format
+msgid "Mug"
+msgstr ""
+
+#: gnome-extension/src/botMascots.js:106
+#, no-javascript-format
+msgid "Magnifier"
+msgstr ""
+
+#: gnome-extension/src/botMascots.js:115
+#, no-javascript-format
+msgid "Controller"
+msgstr ""
+
+#: gnome-extension/src/botMascots.js:126
+#, no-javascript-format
+msgid "Witch hat"
+msgstr ""
+
+#: gnome-extension/src/botMascots.js:135
+#, no-javascript-format
+msgid "Paint brush"
+msgstr ""
+
+#: gnome-extension/src/botMascots.js:145
+#, no-javascript-format
+msgid "Sprout"
+msgstr ""
+
+#: gnome-extension/src/botMascots.js:156
+#, no-javascript-format
+msgid "Watering can"
+msgstr ""
+
 #: gnome-extension/src/call.js:141 gnome-extension/src/expanded.js:39
 #, no-javascript-format
 msgid "Call"
@@ -2781,28 +3135,49 @@ msgstr ""
 msgid "Hide the conversation"
 msgstr ""
 
-#: gnome-extension/src/chat.js:609 gnome-extension/src/chat.js:741
+#: gnome-extension/src/chat.js:609 gnome-extension/src/chat.js:626
+#: gnome-extension/src/chat.js:741
 #, no-javascript-format
 msgid "Conversation"
 msgstr ""
 
-#: gnome-extension/src/controller.js:3272
+#: gnome-extension/src/controller.js:556
+#, no-javascript-format
+msgid "Paste with Ctrl+V"
+msgstr ""
+
+#: gnome-extension/src/controller.js:556
+#, no-javascript-format
+msgid "Screenshot copied"
+msgstr ""
+
+#: gnome-extension/src/controller.js:558
+#, no-javascript-format
+msgid "Attach"
+msgstr ""
+
+#: gnome-extension/src/controller.js:3248
+#, no-javascript-format
+msgid "Image"
+msgstr ""
+
+#: gnome-extension/src/controller.js:3279
 #, no-javascript-format
 msgid "Isle couldn’t take that"
 msgstr ""
 
-#: gnome-extension/src/controller.js:3328
+#: gnome-extension/src/controller.js:3335
 #, no-javascript-format
 msgid "Press {shortcut} to ask again."
 msgstr ""
 
-#: gnome-extension/src/controller.js:3329
+#: gnome-extension/src/controller.js:3336
 #, no-javascript-format
 msgid "Ask again from the mic in the island."
 msgstr ""
 
-#: gnome-extension/src/controller.js:3710
-#: gnome-extension/src/controller.js:3716
+#: gnome-extension/src/controller.js:3742
+#: gnome-extension/src/controller.js:3748
 #, no-javascript-format
 msgid "Isle restarted"
 msgstr ""
@@ -3214,33 +3589,130 @@ msgstr ""
 msgid "Grok doesn’t share how much of this plan is used"
 msgstr ""
 
+#: gnome-extension/src/daemonWords.js:98
+#, no-javascript-format
+msgid "Reading from Antigravity…"
+msgstr ""
+
 #: gnome-extension/src/daemonWords.js:99
 #, no-javascript-format
-msgid "{name} already sends its alerts to another app."
+msgid "Read from Antigravity when this page opens, at most every 30 minutes"
 msgstr ""
 
 #: gnome-extension/src/daemonWords.js:100
 #, no-javascript-format
-msgid "{name}’s settings file has a mistake. Isle connects once it is fixed."
+msgid "Update Antigravity (agy) to 1.1.11 or newer"
 msgstr ""
 
 #: gnome-extension/src/daemonWords.js:101
+#, no-javascript-format
+msgid "Sign in again with Antigravity"
+msgstr ""
+
+#: gnome-extension/src/daemonWords.js:102
+#, no-javascript-format
+msgid "Offline; open this page again in a few minutes"
+msgstr ""
+
+#: gnome-extension/src/daemonWords.js:103
+#, no-javascript-format
+msgid "Antigravity didn’t answer; open this page again in a few minutes"
+msgstr ""
+
+#: gnome-extension/src/daemonWords.js:104
+#, no-javascript-format
+msgid "Turn on the AI Assistant (Settings → Assistant) to read Antigravity"
+msgstr ""
+
+#: gnome-extension/src/daemonWords.js:105
+#, no-javascript-format
+msgid "Install Antigravity (agy) to read its limits"
+msgstr ""
+
+#: gnome-extension/src/daemonWords.js:106
+#, no-javascript-format
+msgid "Sign in with Antigravity (agy) to read its limits"
+msgstr ""
+
+#: gnome-extension/src/daemonWords.js:107
+#, no-javascript-format
+msgid "Could not read the OpenCode quota"
+msgstr ""
+
+#: gnome-extension/src/daemonWords.js:108
+#, no-javascript-format
+msgid "Sign in again with OpenCode"
+msgstr ""
+
+#: gnome-extension/src/daemonWords.js:109
+#, no-javascript-format
+msgid "No OpenCode Go quota reported for this workspace"
+msgstr ""
+
+#: gnome-extension/src/daemonWords.js:110
+#, no-javascript-format
+msgid "No Go limits reported"
+msgstr ""
+
+#: gnome-extension/src/daemonWords.js:111
+#, no-javascript-format
+msgid "Could not read the Qwen Code quota"
+msgstr ""
+
+#: gnome-extension/src/daemonWords.js:112
+#, no-javascript-format
+msgid "Qwen Code does not expose quota for this subscription"
+msgstr ""
+
+#: gnome-extension/src/daemonWords.js:113
+#, no-javascript-format
+msgid "Install the Bailian CLI (bl) to see this quota."
+msgstr ""
+
+#: gnome-extension/src/daemonWords.js:114
+#, no-javascript-format
+msgid "No active quota reported for this account."
+msgstr ""
+
+#: gnome-extension/src/daemonWords.js:115
+#, no-javascript-format
+msgid "Sign in with bl auth login --oauth to see this quota."
+msgstr ""
+
+#: gnome-extension/src/daemonWords.js:116
+#, no-javascript-format
+msgid ""
+"Sign in with bl auth login --oauth --console-site international to see this "
+"quota."
+msgstr ""
+
+#: gnome-extension/src/daemonWords.js:118
+#, no-javascript-format
+msgid "{name} already sends its alerts to another app."
+msgstr ""
+
+#: gnome-extension/src/daemonWords.js:119
+#, no-javascript-format
+msgid "{name}’s settings file has a mistake. Isle connects once it is fixed."
+msgstr ""
+
+#: gnome-extension/src/daemonWords.js:120
 #, no-javascript-format
 msgid ""
 "Isle couldn’t change {name}’s settings. It tries again when they change."
 msgstr ""
 
-#: gnome-extension/src/daemonWords.js:103
+#: gnome-extension/src/daemonWords.js:122
 #, no-javascript-format
 msgid "Bluetooth device"
 msgstr ""
 
-#: gnome-extension/src/daemonWords.js:108
+#: gnome-extension/src/daemonWords.js:127
 #, no-javascript-format
 msgid "Speak again."
 msgstr ""
 
-#: gnome-extension/src/daemonWords.js:109
+#: gnome-extension/src/daemonWords.js:128
 #, no-javascript-format
 msgid "Unmute it, then press the mic in the island again."
 msgstr ""
@@ -3283,6 +3755,11 @@ msgstr ""
 #: gnome-extension/src/expanded.js:241
 #, no-javascript-format
 msgid "AI assistant"
+msgstr ""
+
+#: gnome-extension/src/expanded.js:276
+#, no-javascript-format
+msgid "Take a screenshot"
 msgstr ""
 
 #: gnome-extension/src/format.js:116
@@ -3332,6 +3809,7 @@ msgid "Short break"
 msgstr ""
 
 #: gnome-extension/src/format.js:145 gnome-extension/src/pages/timer.js:22
+#: gnome-extension/src/timerRules.js:12
 #, no-javascript-format
 msgid "Long break"
 msgstr ""
@@ -3373,7 +3851,7 @@ msgstr ""
 msgid "App Usage"
 msgstr ""
 
-#: gnome-extension/src/pages/apps.js:119
+#: gnome-extension/src/pages/apps.js:119 gnome-extension/src/pages/home.js:609
 #, no-javascript-format
 msgid "No usage yet"
 msgstr ""
@@ -3398,9 +3876,40 @@ msgstr ""
 msgid "Next month"
 msgstr ""
 
+#: gnome-extension/src/pages/calendar.js:365
+#: gnome-extension/src/pages/calendar.js:477
+#, no-javascript-format
+msgid "World clocks"
+msgstr ""
+
+#: gnome-extension/src/pages/calendar.js:371
+#, no-javascript-format
+msgid "Accounts"
+msgstr ""
+
+#: gnome-extension/src/pages/calendar.js:372
+#, no-javascript-format
+msgid "Calendar accounts, including Google Calendar"
+msgstr ""
+
 #: gnome-extension/src/pages/calendar.js:410
 #, no-javascript-format
 msgid "Calendar for new events"
+msgstr ""
+
+#: gnome-extension/src/pages/calendar.js:429
+#, no-javascript-format
+msgid "Pick event time"
+msgstr ""
+
+#: gnome-extension/src/pages/calendar.js:433
+#, no-javascript-format
+msgid "Add"
+msgstr ""
+
+#: gnome-extension/src/pages/calendar.js:433
+#, no-javascript-format
+msgid "Add event"
 msgstr ""
 
 #: gnome-extension/src/pages/calendar.js:453
@@ -3411,11 +3920,6 @@ msgstr ""
 #: gnome-extension/src/pages/calendar.js:454
 #, no-javascript-format
 msgid "Connect Google Calendar"
-msgstr ""
-
-#: gnome-extension/src/pages/calendar.js:477
-#, no-javascript-format
-msgid "World clocks"
 msgstr ""
 
 #: gnome-extension/src/pages/calendar.js:649
@@ -3461,14 +3965,24 @@ msgstr ""
 msgid "Saved in Isle instead"
 msgstr ""
 
+#: gnome-extension/src/pages/calendar.js:956
+#: gnome-extension/src/pages/calendar.js:1235
+#: gnome-extension/src/pages/calendar.js:1385
+#: gnome-extension/src/pages/calendar.js:1458
+#: gnome-extension/src/pages/calendar.js:1523
+#, no-javascript-format
+msgid "All day"
+msgstr ""
+
+#: gnome-extension/src/pages/calendar.js:956
+#: gnome-extension/src/pages/calendar.js:1527
+#, no-javascript-format
+msgid "Check time"
+msgstr ""
+
 #: gnome-extension/src/pages/calendar.js:1187
 #, no-javascript-format
 msgid "On this computer"
-msgstr ""
-
-#: gnome-extension/src/pages/calendar.js:1235
-#, no-javascript-format
-msgid "All day"
 msgstr ""
 
 #: gnome-extension/src/pages/calendar.js:1239
@@ -3484,6 +3998,164 @@ msgstr ""
 #: gnome-extension/src/pages/calendar.js:1263
 #, no-javascript-format
 msgid "Delete {title}"
+msgstr ""
+
+#: gnome-extension/src/pages/calendar.js:1272
+#, no-javascript-format
+msgid "Delete “{title}”?"
+msgstr ""
+
+#: gnome-extension/src/pages/calendar.js:1277
+#, no-javascript-format
+msgid "Remove from {name}"
+msgstr ""
+
+#: gnome-extension/src/pages/calendar.js:1283
+#, no-javascript-format
+msgid "Delete event"
+msgstr ""
+
+#: gnome-extension/src/pages/calendar.js:1285
+#, no-javascript-format
+msgid "Deleting…"
+msgstr ""
+
+#: gnome-extension/src/pages/calendar.js:1290
+#, no-javascript-format
+msgid "Could not delete event"
+msgstr ""
+
+#: gnome-extension/src/pages/calendar.js:1311
+#, no-javascript-format
+msgid "Google Calendar"
+msgstr ""
+
+#: gnome-extension/src/pages/calendar.js:1311
+#, no-javascript-format
+msgid "Open Online Accounts in GNOME Settings to manage your calendars."
+msgstr ""
+
+#: gnome-extension/src/pages/calendar.js:1373
+#, no-javascript-format
+msgid "Event title"
+msgstr ""
+
+#: gnome-extension/src/pages/calendar.js:1373
+#, no-javascript-format
+msgid "Title"
+msgstr ""
+
+#: gnome-extension/src/pages/calendar.js:1383
+#, no-javascript-format
+msgid "Date, YYYY-MM-DD"
+msgstr ""
+
+#: gnome-extension/src/pages/calendar.js:1383
+#, no-javascript-format
+msgid "YYYY-MM-DD"
+msgstr ""
+
+#: gnome-extension/src/pages/calendar.js:1385
+#: gnome-extension/src/pages/calendar.js:1448
+#, no-javascript-format
+msgid "Start time, HH:MM"
+msgstr ""
+
+#: gnome-extension/src/pages/calendar.js:1386
+#: gnome-extension/src/pages/calendar.js:1449
+#, no-javascript-format
+msgid "End time, HH:MM"
+msgstr ""
+
+#: gnome-extension/src/pages/calendar.js:1386
+#: gnome-extension/src/pages/calendar.js:1449
+#, no-javascript-format
+msgid "Optional"
+msgstr ""
+
+#: gnome-extension/src/pages/calendar.js:1387
+#, no-javascript-format
+msgid "Date"
+msgstr ""
+
+#: gnome-extension/src/pages/calendar.js:1388
+#, no-javascript-format
+msgid "Starts"
+msgstr ""
+
+#: gnome-extension/src/pages/calendar.js:1389
+#, no-javascript-format
+msgid "Ends"
+msgstr ""
+
+#: gnome-extension/src/pages/calendar.js:1392
+#, no-javascript-format
+msgid "Multi-day event · Edit title"
+msgstr ""
+
+#: gnome-extension/src/pages/calendar.js:1396
+#, no-javascript-format
+msgid "Isle Calendar"
+msgstr ""
+
+#: gnome-extension/src/pages/calendar.js:1409
+#, no-javascript-format
+msgid "Saving…"
+msgstr ""
+
+#: gnome-extension/src/pages/calendar.js:1419
+#: gnome-extension/src/pages/calendar.js:1628
+#, no-javascript-format
+msgid "Could not save event"
+msgstr ""
+
+#: gnome-extension/src/pages/calendar.js:1435
+#, no-javascript-format
+msgid "Save changes"
+msgstr ""
+
+#: gnome-extension/src/pages/calendar.js:1448
+#, no-javascript-format
+msgid "HH:MM"
+msgstr ""
+
+#: gnome-extension/src/pages/calendar.js:1450
+#, no-javascript-format
+msgid "End"
+msgstr ""
+
+#: gnome-extension/src/pages/calendar.js:1450
+#: gnome-extension/src/pages/home.js:380 gnome-extension/src/pages/home.js:400
+#: gnome-extension/src/pages/timer.js:114
+#: gnome-extension/src/pages/timer.js:448
+#: gnome-extension/src/pages/timer.js:484
+#, no-javascript-format
+msgid "Start"
+msgstr ""
+
+#: gnome-extension/src/pages/calendar.js:1520
+#, no-javascript-format
+msgid "All day, off"
+msgstr ""
+
+#: gnome-extension/src/pages/calendar.js:1520
+#, no-javascript-format
+msgid "All day, on"
+msgstr ""
+
+#: gnome-extension/src/pages/calendar.js:1532
+#, no-javascript-format
+msgid "Event time: {caption}"
+msgstr ""
+
+#: gnome-extension/src/pages/calendar.js:1590
+#, no-javascript-format
+msgid "Use HH:MM in 24-hour time"
+msgstr ""
+
+#: gnome-extension/src/pages/calendar.js:1592
+#, no-javascript-format
+msgid "End time must be after start time"
 msgstr ""
 
 #: gnome-extension/src/pages/call.js:241
@@ -3691,6 +4363,89 @@ msgstr ""
 msgid "Save to Downloads"
 msgstr ""
 
+#: gnome-extension/src/pages/home.js:170
+#, no-javascript-format
+msgid "Pick cards for Home in Settings → Pages → Home"
+msgstr ""
+
+#: gnome-extension/src/pages/home.js:352 gnome-extension/src/pages/home.js:554
+#, no-javascript-format
+msgid "+{count} more"
+msgid_plural "+{count} more"
+msgstr[0] ""
+msgstr[1] ""
+
+#: gnome-extension/src/pages/home.js:385
+#, no-javascript-format
+msgid "Stop the timer"
+msgstr ""
+
+#: gnome-extension/src/pages/home.js:400 gnome-extension/src/pages/timer.js:448
+#, no-javascript-format
+msgid "Pause"
+msgstr ""
+
+#: gnome-extension/src/pages/home.js:400 gnome-extension/src/pages/timer.js:448
+#, no-javascript-format
+msgid "Resume"
+msgstr ""
+
+#: gnome-extension/src/pages/home.js:403
+#, no-javascript-format
+msgid "Pause the timer"
+msgstr ""
+
+#: gnome-extension/src/pages/home.js:403
+#, no-javascript-format
+msgid "Resume the timer"
+msgstr ""
+
+#: gnome-extension/src/pages/home.js:403
+#, no-javascript-format
+msgid "Start the timer"
+msgstr ""
+
+#: gnome-extension/src/pages/home.js:505 gnome-extension/src/pages/home.js:535
+#, no-javascript-format
+msgid "Mark “{title}” as done"
+msgstr ""
+
+#: gnome-extension/src/pages/home.js:516
+#, no-javascript-format
+msgid "“{title}” is done: undo"
+msgstr ""
+
+#: gnome-extension/src/pages/home.js:556 gnome-extension/src/pages/tasks.js:273
+#, no-javascript-format
+msgid "All done"
+msgstr ""
+
+#: gnome-extension/src/pages/home.js:556
+#, no-javascript-format
+msgid "No reminders"
+msgstr ""
+
+#: gnome-extension/src/pages/home.js:573
+#: gnome-extension/src/pages/notifications.js:136
+#, no-javascript-format
+msgid "No notifications"
+msgstr ""
+
+#: gnome-extension/src/pages/home.js:648
+#, no-javascript-format
+msgid "CPU and memory are off"
+msgstr ""
+
+#: gnome-extension/src/pages/home.js:686
+#, no-javascript-format
+msgid "Nothing timed today"
+msgstr ""
+
+#: gnome-extension/src/pages/home.js:713
+#, no-javascript-format
+msgid "No devices connected"
+msgstr ""
+
 #: gnome-extension/src/pages/lyrics.js:32
 #, no-javascript-format
 msgid "Looking for lyrics"
@@ -3821,11 +4576,6 @@ msgstr ""
 #: gnome-extension/src/pages/notifications.js:111
 #, no-javascript-format
 msgid "Do Not Disturb: new ones wait here; urgent ones still show"
-msgstr ""
-
-#: gnome-extension/src/pages/notifications.js:136
-#, no-javascript-format
-msgid "No notifications"
 msgstr ""
 
 #: gnome-extension/src/pages/notifications.js:137
@@ -4035,15 +4785,49 @@ msgstr ""
 msgid "{count} of {capacity} · click to copy, or drag into any app"
 msgstr ""
 
+#: gnome-extension/src/pages/system.js:454
+#, no-javascript-format
+msgid "No metrics selected"
+msgstr ""
+
+#: gnome-extension/src/pages/system.js:454
+#, no-javascript-format
+msgid "System monitor off"
+msgstr ""
+
+#: gnome-extension/src/pages/system.js:456
+#, no-javascript-format
+msgid "Turn on CPU, memory, GPU or network in Settings."
+msgstr ""
+
+#: gnome-extension/src/pages/system.js:457
+#, no-javascript-format
+msgid "Turn it on in Settings."
+msgstr ""
+
+#: gnome-extension/src/pages/system.js:588
+#: gnome-extension/src/pages/system.js:597
+#: gnome-extension/src/pages/system.js:605
+#: gnome-extension/src/pages/system.js:640
+#: gnome-extension/src/pages/system.js:642
+#, no-javascript-format
+msgid "Unavailable"
+msgstr ""
+
+#: gnome-extension/src/pages/system.js:605
+#, no-javascript-format
+msgid "Not supported"
+msgstr ""
+
 #: gnome-extension/src/pages/tasks.js:136
 #: gnome-extension/src/pages/tasks.js:149
 #, no-javascript-format
 msgid "New reminder"
 msgstr ""
 
-#: gnome-extension/src/pages/tasks.js:273
+#: gnome-extension/src/pages/tasks.js:209
 #, no-javascript-format
-msgid "All done"
+msgid "At most {max} characters: {over} too many"
 msgstr ""
 
 #: gnome-extension/src/pages/tasks.js:273
@@ -4067,9 +4851,14 @@ msgstr ""
 msgid "Not done"
 msgstr ""
 
-#: gnome-extension/src/pages/timer.js:21
+#: gnome-extension/src/pages/timer.js:21 gnome-extension/src/timerRules.js:10
 #, no-javascript-format
 msgid "Break"
+msgstr ""
+
+#: gnome-extension/src/pages/timer.js:92
+#, no-javascript-format
+msgid "More"
 msgstr ""
 
 #: gnome-extension/src/pages/timer.js:93
@@ -4082,29 +4871,31 @@ msgstr ""
 msgid "Reset the timer"
 msgstr ""
 
-#: gnome-extension/src/pages/timer.js:114
-#: gnome-extension/src/pages/timer.js:448
-#: gnome-extension/src/pages/timer.js:484
-#, no-javascript-format
-msgid "Start"
-msgstr ""
-
 #: gnome-extension/src/pages/timer.js:117
 #, no-javascript-format
 msgid "Start or pause"
 msgstr ""
 
-#: gnome-extension/src/pages/timer.js:448
+#: gnome-extension/src/pages/usage.js:35
 #, no-javascript-format
-msgid "Pause"
+msgctxt "short window"
+msgid "5h"
 msgstr ""
 
-#: gnome-extension/src/pages/timer.js:448
+#: gnome-extension/src/pages/usage.js:35
 #, no-javascript-format
-msgid "Resume"
+msgctxt "short window"
+msgid "day"
+msgstr ""
+
+#: gnome-extension/src/pages/usage.js:35
+#, no-javascript-format
+msgctxt "short window"
+msgid "wk"
 msgstr ""
 
 #: gnome-extension/src/pages/usage.js:383
+#: gnome-extension/src/pages/usage.js:403
 #, no-javascript-format
 msgid "No limits reported yet"
 msgstr ""
@@ -4169,6 +4960,86 @@ msgstr ""
 #: gnome-extension/src/peek.js:468
 #, no-javascript-format
 msgid "Allowed"
+msgstr ""
+
+#: gnome-extension/src/timerRules.js:8
+#, no-javascript-format
+msgid "Work"
+msgstr ""
+
+#: gnome-extension/src/timerRules.js:9
+#, no-javascript-format
+msgid "Longer work"
+msgstr ""
+
+#: gnome-extension/src/timerRules.js:9
+#, no-javascript-format
+msgid "Set work minutes"
+msgstr ""
+
+#: gnome-extension/src/timerRules.js:9
+#, no-javascript-format
+msgid "Shorter work"
+msgstr ""
+
+#: gnome-extension/src/timerRules.js:11
+#, no-javascript-format
+msgid "Longer break"
+msgstr ""
+
+#: gnome-extension/src/timerRules.js:11
+#, no-javascript-format
+msgid "Set break minutes"
+msgstr ""
+
+#: gnome-extension/src/timerRules.js:11
+#, no-javascript-format
+msgid "Shorter break"
+msgstr ""
+
+#: gnome-extension/src/timerRules.js:13
+#, no-javascript-format
+msgid "Longer long break"
+msgstr ""
+
+#: gnome-extension/src/timerRules.js:13
+#, no-javascript-format
+msgid "Set long break minutes"
+msgstr ""
+
+#: gnome-extension/src/timerRules.js:13
+#, no-javascript-format
+msgid "Shorter long break"
+msgstr ""
+
+#: gnome-extension/src/timerRules.js:14
+#, no-javascript-format
+msgid "Sessions"
+msgstr ""
+
+#: gnome-extension/src/timerRules.js:15
+#, no-javascript-format
+msgid "Fewer sessions"
+msgstr ""
+
+#: gnome-extension/src/timerRules.js:15
+#, no-javascript-format
+msgid "More sessions"
+msgstr ""
+
+#: gnome-extension/src/timerRules.js:15
+#, no-javascript-format
+msgid "Set sessions before a long break"
+msgstr ""
+
+#: gnome-extension/src/timerRules.js:20
+#, no-javascript-format
+msgid "Auto-start breaks"
+msgstr ""
+
+#: gnome-extension/src/timerRules.js:21
+#, no-javascript-format
+msgid "Auto-start focus"
 msgstr ""
 
 #: gnome-extension/src/voice.js:35
@@ -4256,6 +5127,21 @@ msgstr ""
 msgid "Thinking…"
 msgstr ""
 
+#: gnome-extension/src/voice.js:743
+#, no-javascript-format
+msgid "Attaching screenshot…"
+msgstr ""
+
+#: gnome-extension/src/voice.js:755
+#, no-javascript-format
+msgid "Could not read the screenshot. Paste it with Ctrl+V instead."
+msgstr ""
+
+#: gnome-extension/src/voice.js:839
+#, no-javascript-format
+msgid "Remove image"
+msgstr ""
+
 #: gnome-extension/src/voice.js:881
 #, no-javascript-format
 msgid "Send"
@@ -4274,6 +5160,16 @@ msgstr ""
 #: gnome-extension/src/voice.js:1160
 #, no-javascript-format
 msgid "Still working · {time}"
+msgstr ""
+
+#: gnome-extension/src/voice.js:1270
+#, no-javascript-format
+msgid "Press the mic in the island and speak."
+msgstr ""
+
+#: gnome-extension/src/voice.js:1270
+#, no-javascript-format
+msgid "Press {shortcut} and speak."
 msgstr ""
 
 #: gnome-extension/src/voice.js:1290

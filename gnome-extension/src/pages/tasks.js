@@ -206,7 +206,7 @@ class TasksPage extends Page {
         const over = [...this._entry.text.trim()].length - MAX_TITLE;
         this._limit.visible = over > 0;
         if (over > 0)
-            this._limit.text = `At most ${MAX_TITLE} characters: ${over} too many`;
+            this._limit.text = _('At most {max} characters: {over} too many', {max: MAX_TITLE, over});
         return over > 0;
     }
 

@@ -271,10 +271,10 @@ const READS_NO_PICTURES = {grok: 'Grok', pi: 'Pi', agy: 'Antigravity'};
 export function pictureRefusal(provider, count, bytes = 0) {
     const name = READS_NO_PICTURES[provider];
     if (name)
-        return `${name} can’t read pictures. Ask in words, or pick Claude Code, Codex or opencode in Settings → Assistant.`;
+        return _('{name} can’t read pictures. Ask in words, or pick Claude Code, Codex or opencode in Settings → Assistant.', {name});
     if (count >= MAX_IMAGES)
-        return `Up to ${MAX_IMAGES} pictures go with one request. Remove one to add another.`;
+        return _('Up to {max} pictures go with one request. Remove one to add another.', {max: MAX_IMAGES});
     if (bytes > MAX_IMAGE_BYTES)
-        return `That picture is over ${MAX_IMAGE_BYTES / 1024 / 1024} MB. Copy a smaller one, or a part of it.`;
+        return _('That picture is over {mb} MB. Copy a smaller one, or a part of it.', {mb: MAX_IMAGE_BYTES / 1024 / 1024});
     return null;
 }

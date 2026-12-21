@@ -10,7 +10,7 @@ import St from 'gi://St';
 import {VERTICAL, iconSize, px} from '../compat.js';
 import {windowName, words} from '../daemonWords.js';
 import * as Format from '../format.js';
-import {_} from '../i18n.js';
+import {_, pgettext} from '../i18n.js';
 import {PROVIDER_ORDER, pageOrder} from '../pageOrder.js';
 import * as Palette from '../palette.js';
 import {icon, label, slideBy} from '../widgets.js';
@@ -32,7 +32,7 @@ function grouped(providers) {
         return providers;
     const windows = pools.map(pool => {
         const most = pool.windows.reduce((a, b) => (b.percent > a.percent ? b : a));
-        const window = {'5 hours': '5h', 'Week': 'wk', 'Day': 'day'}[most.label] ?? most.label;
+        const window = {'5 hours': pgettext('short window', '5h'), 'Week': pgettext('short window', 'wk'), 'Day': pgettext('short window', 'day')}[most.label] ?? most.label;
         return {...most, label: `${pool.name.replace(' and ', '/')} ${window}`};
     });
     const merged = {...pools[0], name: 'Antigravity', plan: '', windows};
@@ -400,7 +400,7 @@ class UsagePage extends Page {
         if (!windows.length) {
             // Nothing read and a reason why ("Could not read the OpenCode quota"): the reason, as one card's stamp says.
             const warning = !provider.empty && provider.note && !provider.note.startsWith('As of');
-            const empty = label(provider.empty || (warning ? provider.note : 'No limits reported yet'),
+            const empty = label(words(provider.empty) || (warning ? words(provider.note) : _('No limits reported yet')),
                 `isle-usage-empty${warning ? ' warning' : ''}`, {x_expand: true, y_align: Clutter.ActorAlign.CENTER});
             empty.clutter_text.ellipsize = Pango.EllipsizeMode.END;
             return [empty];

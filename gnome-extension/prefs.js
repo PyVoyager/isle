@@ -162,7 +162,7 @@ export default class IslePreferences extends ExtensionPreferences {
 
         // Who made it and under what licence, last and in full, wrapping rather than cut.
         const credits = new Adw.PreferencesGroup();
-        credits.add(new Gtk.Label({label: 'A notch-style island for GNOME. © 2026 zickrian, free software under the GPL.',
+        credits.add(new Gtk.Label({label: _('A notch-style island for GNOME. © 2026 zickrian, free software under the GPL.'),
             css_classes: ['dim-label', 'caption'], wrap: true, justify: Gtk.Justification.CENTER}));
         page.add(credits);
         return page;
@@ -500,8 +500,8 @@ export default class IslePreferences extends ExtensionPreferences {
         const keep = switchRow(settings, 'clipboard-history', _('Keep clipboard history'),
             _('Text, links, images and files you copy. Passwords from password managers are never kept.'));
         history.add(keep);
-        const hiding = switchRow(settings, 'clipboard-hide-while-sharing', 'Hide clipboard history while sharing',
-            'While you share or record your screen, nothing copied shows in the island. Off, it stays visible; anyone watching can see it.');
+        const hiding = switchRow(settings, 'clipboard-hide-while-sharing', _('Hide clipboard history while sharing'),
+            _('While you share or record your screen, nothing copied shows in the island. Off, it stays visible; anyone watching can see it.'));
         history.add(hiding);
         // Its shortcut is set with the others' (Shortcuts, above), so a page never has two: said here.
         const describe = () => {
@@ -575,13 +575,13 @@ export default class IslePreferences extends ExtensionPreferences {
         const gap = switchRow(settings, 'notch-gap', _('Space below the island'),
             _('A little room between the closed island and the windows below'));
         look.add(gap);
-        const split = switchRow(settings, 'split-pills', 'Split pills',
-            'Show a second activity in its own pill');
+        const split = switchRow(settings, 'split-pills', _('Split pills'),
+            _('Show a second activity in its own pill'));
         look.add(split);
-        look.add(switchRow(settings, 'capture-button', 'Capture button',
-            'A screenshot button in the open island, beside the AI sparkle'));
-        look.add(switchRow(settings, 'icon-only-tabs', 'Icon-only tabs',
-            'Tabs show their icons only, for a clean, simple island'));
+        look.add(switchRow(settings, 'capture-button', _('Capture button'),
+            _('A screenshot button in the open island, beside the AI sparkle')));
+        look.add(switchRow(settings, 'icon-only-tabs', _('Icon-only tabs'),
+            _('Tabs show their icons only, for a clean, simple island')));
         const byShape = () => {
             const notch = settings.get_string('island-shape') === 'notch';
             const inBar = settings.get_boolean('island-in-top-bar');
@@ -649,18 +649,18 @@ export default class IslePreferences extends ExtensionPreferences {
         hideDelay.connect('destroy', () => settings.disconnect(waitsChanged));
         waits();
         behaviour.add(hideDelay);
-        behaviour.add(switchRow(settings, 'reveal-in-fullscreen', 'Reveal in full screen',
-            'Push the pointer up against the top of a full-screen app to show the island'));
-        behaviour.add(switchRow(settings, 'privacy-indicators', 'Privacy indicators', 'Dots when the camera, microphone or screen sharing is in use'));
-        behaviour.add(choiceRow(settings, 'island-monitor', 'Display', 'With more than one display, where the island is', [
-            ['primary', 'Main display'],
-            ['active', 'Display in use'],
-            ['all', 'All displays'],
+        behaviour.add(switchRow(settings, 'reveal-in-fullscreen', _('Reveal in full screen'),
+            _('Push the pointer up against the top of a full-screen app to show the island')));
+        behaviour.add(switchRow(settings, 'privacy-indicators', _('Privacy indicators'), _('Dots when the camera, microphone or screen sharing is in use')));
+        behaviour.add(choiceRow(settings, 'island-monitor', _('Display'), _('With more than one display, where the island is'), [
+            ['primary', _('Main display')],
+            ['active', _('Display in use')],
+            ['all', _('All displays')],
         ]));
         // How Auto-hide's hidden island rests; over a full-screen app it is always out of sight (no tab over the app).
-        const rest = choiceRow(settings, 'auto-hide-rest', 'Rest as', 'Where the hidden island waits for the pointer', [
-            ['hidden', 'Out of sight'],
-            ['tab', 'A small tab'],
+        const rest = choiceRow(settings, 'auto-hide-rest', _('Rest as'), _('Where the hidden island waits for the pointer'), [
+            ['hidden', _('Out of sight')],
+            ['tab', _('A small tab')],
         ]);
         const rests = () => (rest.sensitive = settings.get_string('auto-hide') !== 'off');
         const restsChanged = settings.connect('changed::auto-hide', rests);
@@ -1206,7 +1206,7 @@ function pagesGroup(settings, window) {
         lockSwitch(usage, true);
         usage.subtitle = _('Sign in to an AI app (Claude Code, Codex, Grok, OpenCode…) to see your plan');
     }
-    const system = switchRow(settings, 'system-enabled', 'System Monitor', 'Live CPU, GPU, memory and network usage');
+    const system = switchRow(settings, 'system-enabled', _('System Monitor'), _('Live CPU, GPU, memory and network usage'));
     system.add_prefix(new Gtk.Image({icon_name: 'computer-symbolic'}));
     // Not a page but the ✦ beside the tabs: turning it off is how to use Isle without any AI.
     const assistant = switchRow(settings, 'voice-assistant', _('AI Assistant'), _('The ✦ in the open island and its shortcut'));
@@ -1283,9 +1283,9 @@ const TAB_KEYS = {apps: 'app-usage', devices: 'devices-page', usage: 'usage-enab
 
 /** A switch per page that can have a card on Home (`home-cards`), grey while the page has no tab. */
 function homeCardsGroup(settings, window) {
-    const group = new Adw.PreferencesGroup({title: 'Home', description: 'What Home shows. Pick fewer for a cleaner island.'});
+    const group = new Adw.PreferencesGroup({title: _('Home'), description: _('What Home shows. Pick fewer for a cleaner island.')});
     const rows = SHORTCUT_PAGES.filter(([name]) => CARD_PAGES.includes(name)).map(([name, title]) => {
-        const row = new Adw.SwitchRow({title});
+        const row = new Adw.SwitchRow({title: _(title)});
         row.connect('notify::active', () => {
             const cards = settings.get_strv('home-cards');
             if (cards.includes(name) !== row.active)
@@ -1314,8 +1314,8 @@ function homeCardsGroup(settings, window) {
 
 /** The plans found, in the Usage page's order, with arrows to move each; top here shows first there. */
 function usageOrderGroup(settings, window, found) {
-    const group = new Adw.PreferencesGroup({title: 'Order',
-        description: 'Which plan comes first on the Usage page.'});
+    const group = new Adw.PreferencesGroup({title: _('Order'),
+        description: _('Which plan comes first on the Usage page.')});
     const ids = found.map(({key}) => key.replace('usage-', ''));
     const order = () => pageOrder(settings.get_strv('usage-order'), PROVIDER_ORDER);
     const rows = new Map();
@@ -1332,10 +1332,10 @@ function usageOrderGroup(settings, window, found) {
             row.add_suffix(button);
             return button;
         };
-        rows.set(id, {row, earlier: move(-1, 'go-up-symbolic', 'Move up'), later: move(1, 'go-down-symbolic', 'Move down')});
+        rows.set(id, {row, earlier: move(-1, 'go-up-symbolic', _('Move up')), later: move(1, 'go-down-symbolic', _('Move down'))});
     }
-    const reset = new Gtk.Button({label: 'Reset Order', css_classes: ['flat'], valign: Gtk.Align.CENTER,
-        tooltip_text: 'Put the plans back in Isle’s own order'});
+    const reset = new Gtk.Button({label: _('Reset Order'), css_classes: ['flat'], valign: Gtk.Align.CENTER,
+        tooltip_text: _('Put the plans back in Isle’s own order')});
     reset.connect('clicked', () => settings.reset('usage-order'));
     group.header_suffix = reset;
     const laidOut = [];
@@ -1370,14 +1370,14 @@ function lockSwitch(row, locked) {
 
 /** Which numbers the System page shows, and how often it samples them; its switch is with the other pages. */
 function systemMonitorGroup(settings) {
-    const group = new Adw.PreferencesGroup({title: 'System Monitor'});
+    const group = new Adw.PreferencesGroup({title: _('System Monitor')});
     const rows = [
-        switchRow(settings, 'system-cpu', 'CPU', 'Combined use across all processors, and their temperature'),
-        switchRow(settings, 'system-gpu', 'GPU', 'Use as AMD, Intel or NVIDIA graphics report it'),
-        switchRow(settings, 'system-memory', 'Memory', 'Used and total RAM, and its share'),
-        switchRow(settings, 'system-network', 'Network', 'Download and upload speeds'),
-        switchRow(settings, 'system-network-graph', 'Network graph', 'Download and upload as a graph beside their speeds'),
-        spinRow(settings, 'system-interval', 'Refresh interval', 'Seconds between samples while the page is open', 1, 10),
+        switchRow(settings, 'system-cpu', _('CPU'), _('Combined use across all processors, and their temperature')),
+        switchRow(settings, 'system-gpu', _('GPU'), _('Use as AMD, Intel or NVIDIA graphics report it')),
+        switchRow(settings, 'system-memory', _('Memory'), _('Used and total RAM, and its share')),
+        switchRow(settings, 'system-network', _('Network'), _('Download and upload speeds')),
+        switchRow(settings, 'system-network-graph', _('Network graph'), _('Download and upload as a graph beside their speeds')),
+        spinRow(settings, 'system-interval', _('Refresh interval'), _('Seconds between samples while the page is open'), 1, 10),
     ];
     // The graph only while the System page is on and shows the network; the rest while it is on.
     const graph = rows[4];
@@ -1495,7 +1495,7 @@ function worldClocksGroup(settings, window) {
 
 /** Show AM/PM, there only while the clock is 12-hour: Isle's choice, or GNOME's with As GNOME. */
 function meridiemRow(settings) {
-    const row = switchRow(settings, 'clock-meridiem', 'Show AM/PM', 'Beside the 12-hour clock in the island and the top bar');
+    const row = switchRow(settings, 'clock-meridiem', _('Show AM/PM'), _('Beside the 12-hour clock in the island and the top bar'));
     const gnome = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
     const sync = () => (row.visible = useTwelveHour(settings, gnome));
     const changed = [[settings, settings.connect('changed::clock-format', sync)], [gnome, gnome.connect('changed::clock-format', sync)]];
@@ -1795,7 +1795,7 @@ function usageProviders(settings) {
     // Only a switch the user turned on themselves: Claude's, Codex's and Grok's are on by default.
     const signedOut = (key, title, app) => {
         if (settings.get_user_value(key)?.unpack() === true)
-            providers.push({key, title, subtitle: `Not signed in now: sign in with ${app} and its limits show again`});
+            providers.push({key, title, subtitle: _('Not signed in now: sign in with {app} and its limits show again', {app})});
     };
     // The plan's name is isled's (Settings → Assistant, the Usage page), as the apps name it.
     if (GLib.file_test(GLib.build_filenamev([claudeConfigDir(), '.credentials.json']), GLib.FileTest.EXISTS))
@@ -1839,11 +1839,11 @@ function usageProviders(settings) {
 /** The seekbar's wave, from cava: greyed out, saying so, while cava isn't installed (looked for each time
  * Settings open). */
 function seekbarWaveRow(settings) {
-    const row = switchRow(settings, 'seekbar-wave', 'Seekbar moves with the music',
-        'The played part swells as loud as the song, from cava, only while the player is open');
+    const row = switchRow(settings, 'seekbar-wave', _('Seekbar moves with the music'),
+        _('The played part swells as loud as the song, from cava, only while the player is open'));
     if (GLib.find_program_in_path('cava') === null) {
         lockSwitch(row, true);
-        row.subtitle = 'Needs cava: install it from your distribution’s packages (for example, sudo apt install cava)';
+        row.subtitle = _('Needs cava: install it from your distribution’s packages (for example, sudo apt install cava)');
     }
     return row;
 }
