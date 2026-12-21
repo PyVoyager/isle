@@ -185,8 +185,10 @@ const CHECKED = {assistant: assistantState, chat: conversation};
 // (a request in flight dies) as isled comes and goes; isled's own signals, renamed in `_onSignal`.
 export class Daemon extends Signals.EventEmitter {
     /** Makes a proxy per interface and starts isled if needed. */
-    constructor() {
+    constructor({assistantOwner = null} = {}) {
         super();
+        /** D-Bus owner of `assistant` before a live reload, to detect an isled restart during handoff. */
+        this._initialAssistantOwner = assistantOwner;
         /** Parsed state; a key is `null` until the daemon has reported it. */
         this.state = {};
         /** The JSON each key last had, to tell a real change from the same value sent again. */
@@ -265,7 +267,10 @@ export class Daemon extends Signals.EventEmitter {
             });
             // Whatever it was doing for the voice assistant is lost with it; not when it first starts.
             if (name === 'assistant') {
-                let owner = proxy.g_name_owner;
+                let owner = this._initialAssistantOwner ?? proxy.g_name_owner;
+                if (owner && owner !== proxy.g_name_owner)
+                    this.emit('assistant-lost');
+                owner = proxy.g_name_owner;
                 proxy.connect('notify::g-name-owner', () => {
                     const was = owner;
                     owner = proxy.g_name_owner;
@@ -369,6 +374,11 @@ export class Daemon extends Signals.EventEmitter {
             }
             break;
         }
+    }
+
+    /** Current D-Bus owner of interface `name`, or null until its proxy connects to a running isled. */
+    owner(name) {
+        return this._proxies[name]?.g_name_owner ?? null;
     }
 
     /** Calls `method` on interface `name`. Failures are logged, not thrown, as callers can rarely do better. */

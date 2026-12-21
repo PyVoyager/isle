@@ -50,6 +50,7 @@ import {TimerPage} from './pages/timer.js';
 import {UsagePage} from './pages/usage.js';
 import {SystemPage} from './pages/system.js';
 import {ReminderWatcher} from './reminders.js';
+import {attachResultsTarget, closeResultsTarget, createResultsTarget, deliverResults, detachResultsTarget, flushResults, resetResultsTarget} from './resultsTarget.js';
 import * as Theme from './theme.js';
 import {GREETING, InstalledApps, UNDO_MS, VoiceView, stopUnit, actionTypes, aiSettings, openSetUp, openSignIn, runActions, signInHint, stopPending, voiceContext} from './voice.js';
 import {autoHide, fullscreenTakes, revealBand} from './visibilityRules.js';
@@ -206,11 +207,11 @@ export class Controller {
         // Before any view shows a time: 24 or 12 hours, or as GNOME's clock (Settings → Appearance → Clock).
         Format.setClockFormat(this._settings.get_string('clock-format'), this._settings.get_boolean('clock-meridiem'),
             this._settings.get_string('clock-seconds'));
-        this._daemon = new Daemon();
+        this._daemon = new Daemon({assistantOwner: handoff?.assistantOwner ?? null});
         // Shared across live language reloads so an in-flight batch's Results reach the active daemon,
         // and bumped when isled restarts so stale batches cannot answer a new request's step.
-        this._resultsTarget = handoff?.resultsTarget ?? {daemon: this._daemon, generation: 0};
-        this._resultsTarget.daemon = this._daemon;
+        this._resultsTarget = handoff?.resultsTarget ?? createResultsTarget(this._daemon);
+        attachResultsTarget(this._resultsTarget, this._daemon);
         // Heard once everything listening is built (see `_connectAll`).
         this._daemon.hold();
         this._timeouts = new Map();
@@ -780,7 +781,9 @@ export class Controller {
         });
         // isled forgets the settings when it restarts; they are sent again whenever it appears.
         daemon.connect('appeared', (_daemon, name) => {
-            if (name === 'usage')
+            if (name === 'assistant')
+                flushResults(this._resultsTarget);
+            else if (name === 'usage')
                 this._syncUsage();
             else if (name === 'updates')
                 this._syncUpdates();
@@ -3421,10 +3424,9 @@ export class Controller {
             const step = state.step;
             const resultsTarget = this._resultsTarget;
             const generation = resultsTarget.generation;
-            runActions(state.actions, this._voiceActions()).then(results => {
-                if (resultsTarget.generation === generation)
-                    resultsTarget.daemon?.call('assistant', 'Results', step, JSON.stringify(results));
-            });
+            const owner = this._daemon.owner('assistant');
+            runActions(state.actions, this._voiceActions()).then(results =>
+                deliverResults(resultsTarget, generation, owner, step, results));
         }
         this._syncAssistantBusy();
         if (!this._voiceOpen) {
@@ -3588,11 +3590,16 @@ export class Controller {
             this._withdrawAlert(`task-ask:${entry.action.id}`);
             deciding = {action: entry.action, resolve: entry.resolve, deadline: entry.deadline};
         }
+        const voiceWorking = this._voiceOpen && (
+            (this._voice?.phase === 'thinking' && this._sentRequest === this._listenRequest) ||
+            VOICE_WORKING.includes(this._daemon.state.assistant?.phase)
+        );
         return {
             deciding,
             resultsTarget: this._resultsTarget,
+            assistantOwner: this._daemon.owner('assistant'),
             assistantSeen: this._assistantSeen,
-            voiceInBackground: this._voiceInBackground || this._voiceOpen,
+            voiceInBackground: this._voiceInBackground || Boolean(deciding) || voiceWorking,
             voiceTurn: this._voiceTurn,
             voiceStep: this._voiceStep,
         };
@@ -3728,7 +3735,7 @@ export class Controller {
         // isled counts its answers and batches of actions from 0 again.
         this._voiceTurn = 0;
         this._voiceStep = 0;
-        this._resultsTarget.generation++;
+        resetResultsTarget(this._resultsTarget);
         if (this._voiceInBackground) {
             this._voiceInBackground = false;
             this._syncAssistantBusy();
@@ -3955,8 +3962,12 @@ export class Controller {
         this._audio.destroy();
         this._notifications.destroy();
         this._topBar.destroy();
-        if (!keepOperations && this._resultsTarget)
-            this._resultsTarget.daemon = null;
+        if (this._resultsTarget) {
+            if (keepOperations)
+                detachResultsTarget(this._resultsTarget, this._daemon);
+            else
+                closeResultsTarget(this._resultsTarget);
+        }
         this._daemon.destroy();
         this._settings = null;
         Format.release();
@@ -3998,12 +4009,16 @@ export class Controller {
         Alerts.stopWatching();
         if (!keepOperations && this._daemon?.running)
             this._daemon.call('share', 'Stop');
-        if (!keepOperations && this._resultsTarget)
-            this._resultsTarget.daemon = null;
+        if (this._resultsTarget) {
+            if (keepOperations)
+                detachResultsTarget(this._resultsTarget, this._daemon);
+            else
+                closeResultsTarget(this._resultsTarget);
+        }
         if (!keepOperations)
             stopPending();
-        if (this._pendingHandoff?.deciding) {
-            this._pendingHandoff.deciding.resolve(false);
+        if (this._pendingHandoff) {
+            this._pendingHandoff.deciding?.resolve(false);
             this._pendingHandoff = null;
         }
         if (this._primaryChanged)
