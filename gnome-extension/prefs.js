@@ -72,6 +72,8 @@ export default class IslePreferences extends ExtensionPreferences {
             try {
                 const island = this._islandPage(settings, window);
                 island.name = 'island';
+                const bar = this._barPage(settings, window);
+                bar.name = 'bar';
                 const pagesTab = this._pagesPage(settings, window);
                 pagesTab.name = 'pages';
                 const alerts = this._alertsPage(settings);
@@ -81,7 +83,7 @@ export default class IslePreferences extends ExtensionPreferences {
                 const usage = this._usagePage(settings, window);
                 usage.name = 'usage';
                 const about = this._aboutPage(settings, window);
-                pages = [island, pagesTab, alerts, voice, usage, about];
+                pages = [island, bar, pagesTab, alerts, voice, usage, about];
             } finally {
                 delete window.connect;
                 delete settings.connect;
@@ -405,6 +407,7 @@ export default class IslePreferences extends ExtensionPreferences {
         page.add(pagesGroup(settings, window));
         page.add(homeCardsGroup(settings, window));
         page.add(shortcutsGroup(settings));
+        this._addMusic(page, settings);
         this._addTimer(page, settings);
         this._addClipboard(page, settings, window);
         page.add(appUsageGroup(settings, window));
@@ -441,6 +444,10 @@ export default class IslePreferences extends ExtensionPreferences {
 
         const system = new Adw.PreferencesGroup({title: _('System')});
         system.add(switchRow(settings, 'replace-osd', _('Volume and brightness'), _('Show them in the island instead of the centre of the screen')));
+        const islandOnly = switchRow(settings, 'volume-island-only', _('Volume in the island only'),
+            _('With several displays: not on the other displays as well'));
+        settings.bind('replace-osd', islandOnly, 'sensitive', Gio.SettingsBindFlags.GET);
+        system.add(islandOnly);
         system.add(switchRow(settings, 'alert-power', _('Charging and battery'), _('Plugged in, unplugged, full and low')));
         const batteryLowLevel = spinRow(settings, 'battery-low-level', _('Low battery warning at (%)'),
             _('Visual and sound alert when battery drops to this level'), 5, 95);
@@ -449,18 +456,12 @@ export default class IslePreferences extends ExtensionPreferences {
         system.add(switchRow(settings, 'alert-network', _('Network'), _('When the connection drops')));
         system.add(switchRow(settings, 'alert-bluetooth', 'Bluetooth', _('Devices connecting, with their battery')));
         system.add(switchRow(settings, 'alert-bluetooth-battery', _('Bluetooth battery'),
-            _('A device’s battery low, at 20, 15, 10 and 5%')));
+            _('A device’s battery low, at 20, 10 and 5%')));
         system.add(switchRow(settings, 'alert-caps-lock', 'Caps Lock', _('When it turns on or off')));
         page.add(system);
 
         const music = new Adw.PreferencesGroup({title: _('Music')});
         music.add(switchRow(settings, 'track-peek', _('New song'), _('Briefly show the song when the track changes')));
-        music.add(switchRow(settings, 'lyrics-online', _('Lyrics'), _('Look up the playing song’s lyrics on LRCLIB')));
-        const netease = switchRow(settings, 'lyrics-netease', _('Lyrics from NetEase too'),
-            _('When LRCLIB has none; sends the song’s title and artist to music.163.com'));
-        settings.bind('lyrics-online', netease, 'sensitive', Gio.SettingsBindFlags.GET);
-        music.add(netease);
-        music.add(seekbarWaveRow(settings));
         page.add(music);
 
         const calendar = new Adw.PreferencesGroup({title: _('Calendar and Timer')});
@@ -501,6 +502,12 @@ export default class IslePreferences extends ExtensionPreferences {
                 const changed = settings.connect(`changed::${key}`, () => (row.subtitle = subtitle));
                 row.connect('destroy', () => settings.disconnect(changed));
                 agentGroup.add(row);
+                if (provider === 'codex') {
+                    const cards = switchRow(settings, 'agent-asks-codex', _('Codex permission cards'),
+                        _('Allow or deny from the island; off, Codex asks or approves by itself'));
+                    settings.bind(key, cards, 'visible', Gio.SettingsBindFlags.GET);
+                    agentGroup.add(cards);
+                }
             }
             page.add(agentGroup);
         }
@@ -544,6 +551,22 @@ export default class IslePreferences extends ExtensionPreferences {
         history.add(clear);
         page.add(history);
 
+        const files = new Adw.PreferencesGroup({title: _('Files')});
+        const distance = spinRow(settings, 'shelf-drag-distance', _('Open for a dragged file within'),
+            _('How near the island a dragged file opens the shelf, in pixels. A smaller number opens it less easily.'), 20, 300);
+        files.add(distance);
+        page.add(files);
+
+        const devices = new Adw.PreferencesGroup({title: _('Devices')});
+        const devicesLayout = choiceRow(settings, 'devices-layout', _('Layout'),
+            _('Side by side, each device’s icon sits in a ring as long as its battery’s level'), [
+                ['list', _('A row each')],
+                ['tiles', _('Side by side')],
+            ]);
+        settings.bind('devices-page', devicesLayout, 'sensitive', Gio.SettingsBindFlags.GET);
+        devices.add(devicesLayout);
+        page.add(devices);
+
         const ignored = new Adw.PreferencesGroup({
             title: _('Never Keep Copies From'),
             description: _('Known password managers are on the list from the start.'),
@@ -558,34 +581,38 @@ export default class IslePreferences extends ExtensionPreferences {
 
         const look = new Adw.PreferencesGroup({title: _('Look')});
         const clock = new Adw.PreferencesGroup({title: _('Clock')});
-        const bar = new Adw.PreferencesGroup({title: _('Top Bar')});
         const behaviour = new Adw.PreferencesGroup({title: _('Behaviour')});
         look.add(choiceRow(settings, 'language', _('Interface language'), _('Language for the island and Settings, independent of the system locale'), [
             ['system', _('As system')],
             ['ru', 'Русский'],
             ['en', 'English'],
         ]));
-        look.add(choiceRow(settings, 'island-theme', _('Island'), _('Black, glass, clear glass, or following the system theme'), [
+        const follow = followRow(settings, window);
+        look.add(follow);
+        const theme = choiceRow(settings, 'island-theme', _('Theme'), _('Black, glass, clear glass, rippled crystal, or following the system theme'), [
             ['black', _('Black')],
             ['glass', _('Glass')],
             ['clear', _('Clear Glass')],
+            ['crystal', _('Crystal')],
             ['system', _('As system')],
-        ]));
-        look.add(glassRow(settings, window));
+        ]);
+        look.add(theme);
+        const glass = glassRow(settings, window);
+        look.add(glass);
+        controlledByBlur(settings, window, [theme, glass]);
+        const blurLookup = new Gio.Cancellable();
+        look.add(blurMyShellRow(settings, blurLookup));
         look.add(choiceRow(settings, 'island-shape', _('Shape'), _('Joined to the top of the screen, or floating free'), [
             ['notch', _('Notch')],
             ['pill', _('Pill')],
         ]));
-        bar.add(switchRow(settings, 'top-bar-color', _('Colour the top bar'),
-            _('Turn off to let your theme or another extension style the bar')));
-        bar.add(topBarRow(settings, window));
-        bar.add(blackBesideWindowsRow(settings, window));
         look.add(choiceRow(settings, 'open-size', _('Size'), _('The island, closed and open: larger type and signs, a taller bar round it'), [
             ['standard', _('Standard')],
             ['large', _('Large')],
         ]));
-        look.add(switchRow(settings, 'island-in-top-bar', _('Island inside the top bar'),
-            _('Like a notch: the closed island never covers windows')));
+        const placement = switchRow(settings, 'island-in-top-bar', _('Island inside the top bar'),
+            _('Like a notch: the closed island never covers windows'));
+        look.add(placement);
         // One of the two, as the notch sits: below the bar, or inside it. A pill sizes itself.
         const depth = spinRow(settings, 'notch-depth', _('Island height'), _('How far the closed island hangs below the top bar, in pixels'), 24, 40);
         look.add(depth);
@@ -601,13 +628,16 @@ export default class IslePreferences extends ExtensionPreferences {
             _('Tabs show their icons only, for a clean, simple island')));
         const byShape = () => {
             const notch = settings.get_string('island-shape') === 'notch';
-            const inBar = settings.get_boolean('island-in-top-bar');
+            const standalone = settings.get_boolean('standalone-island');
+            placement.sensitive = !standalone;
+            const inBar = standalone || settings.get_boolean('island-in-top-bar');
             depth.visible = notch && !inBar;
             split.visible = !notch;
-            gap.visible = notch && inBar;
+            gap.visible = notch && inBar && !standalone;
         };
-        const shapeChanged = ['island-shape', 'island-in-top-bar'].map(key => settings.connect(`changed::${key}`, byShape));
+        const shapeChanged = ['island-shape', 'island-in-top-bar', 'standalone-island'].map(key => settings.connect(`changed::${key}`, byShape));
         window.connect('close-request', () => {
+            blurLookup.cancel();
             shapeChanged.forEach(id => settings.disconnect(id));
             return false;
         });
@@ -629,15 +659,8 @@ export default class IslePreferences extends ExtensionPreferences {
         const date = switchRow(settings, 'clock-date', _('Show the date'), _('The day beside the time on the closed island, as “Fri 6”'));
         settings.bind('island-clock', date, 'sensitive', Gio.SettingsBindFlags.GET);
         clock.add(date);
-        clock.add(switchRow(settings, 'compact-song-title', _('Song title in the island'),
-            _('The title and artist take the clock’s place while music plays')));
-        clock.add(choiceRow(settings, 'top-bar-clock', _('Clock in the top bar'),
-            _('An extra clock at the left or right end of the bar. Click it to open the calendar'), [
-                ['off', _('Off')],
-                ['left', _('Left')],
-                ['right', _('Right')],
-            ]));
-        clock.add(barClockShowsRow(settings));
+        clock.add(switchRow(settings, 'compact-song-title', _('Song title instead of the clock'),
+            _('On the closed island, the title and artist take the clock’s place while music plays')));
         behaviour.add(choiceRow(settings, 'open-on', pgettext('how the island opens', 'Open'), _('How the closed island opens'), [
             ['hover', _('On hover')],
             ['click', _('On click')],
@@ -651,6 +674,7 @@ export default class IslePreferences extends ExtensionPreferences {
         delay.connect('destroy', () => settings.disconnect(openOnChanged));
         byHover();
         behaviour.add(delay);
+        behaviour.add(motionRow(settings));
         behaviour.add(switchRow(settings, 'hover-tabs', _('Switch tabs on hover'),
             _('Rest the pointer on a tab to turn to its page')));
         behaviour.add(choiceRow(settings, 'auto-hide', _('Auto-hide'), _('Hide the closed island; alerts still show, and pointing at its place brings it back'), [
@@ -686,9 +710,163 @@ export default class IslePreferences extends ExtensionPreferences {
         behaviour.add(rest);
         page.add(look);
         page.add(clock);
-        page.add(bar);
         page.add(behaviour);
         return page;
+    }
+
+    // GNOME's top bar round the island: its colour, Isle's items in it and its clock.
+    _barPage(settings, window) {
+        const page = new Adw.PreferencesPage({title: _('Bar and Dock'), icon_name: 'view-dual-symbolic'});
+        const hidden = new Adw.PreferencesGroup({
+            description: _('The top bar is hidden, so nothing of it below shows until it is back.'),
+        });
+        const colour = new Adw.PreferencesGroup({title: _('Top Bar Colour')});
+        // All Isle puts in the bar at once: every item and its clock, and with them the look of the bar's menus.
+        // Off (as it comes), the bar is GNOME's. The bar's colour is its own switch, which this leaves alone.
+        const bar = new Adw.PreferencesGroup({title: _('Top Bar')});
+        const whole = new Adw.SwitchRow({title: _('Isle’s top bar'),
+            subtitle: _('Turns on every item and the clock below, and gives the bar’s menus the island’s look. Off, the top bar stays as GNOME has it')});
+        const PARTS = ['top-bar-menu', 'top-bar-app', 'top-bar-window', 'top-bar-workspaces', 'top-bar-assistant'];
+        const wholeOn = () => settings.get_boolean('top-bar-items') || settings.get_string('top-bar-clock') !== 'off';
+        let setting = false;
+        const wholeSync = () => {
+            if (!setting && whole.active !== wholeOn())
+                whole.active = wholeOn();
+        };
+        whole.connect('notify::active', () => {
+            const on = whole.active;
+            if (setting || on === wholeOn())
+                return;
+            // They are set one after another: the switch is not read back from them until all are.
+            setting = true;
+            settings.set_boolean('top-bar-items', on);
+            // On: the whole of it, whatever was turned off one by one before.
+            if (on)
+                PARTS.forEach(key => settings.set_boolean(key, true));
+            settings.set_string('top-bar-clock', on ? 'right' : 'off');
+            setting = false;
+        });
+        const wholeChanged = ['top-bar-items', 'top-bar-clock'].map(key => settings.connect(`changed::${key}`, wholeSync));
+        window.connect('close-request', () => {
+            wholeChanged.forEach(id => settings.disconnect(id));
+            return false;
+        });
+        wholeSync();
+        bar.add(switchRow(settings, 'standalone-island', _('Hide the top bar'),
+            _('Let windows fill the screen and open Quick Settings from the island. Panel indicators will be hidden.')));
+        bar.add(whole);
+        colour.add(switchRow(settings, 'top-bar-color', _('Colour the top bar'),
+            _('Turn off to let your theme or another extension style the bar')));
+        const tone = choiceRow(settings, 'top-bar-tone', _('Colour'), _('Black with white text, or white with dark text'), [
+            ['dark', _('Black')],
+            ['light', _('White')],
+        ]);
+        settings.bind('top-bar-color', tone, 'sensitive', Gio.SettingsBindFlags.GET);
+        colour.add(tone);
+        colour.add(topBarRow(settings, window));
+        colour.add(blackBesideWindowsRow(settings, window));
+        colour.add(darkTextRow(settings, window));
+        controlledByBlur(settings, window, [colour]);
+
+        const items = new Adw.PreferencesGroup({
+            title: _('Items'),
+            description: _('Isle’s own, left and right of the island. Other extensions’ items stay as they are; those with no room wait behind “+n”.'),
+        });
+        items.add(switchRow(settings, 'top-bar-items', _('Show the items'), _('The five below. Off, only the clock, or nothing, of Isle’s is in the bar')));
+        for (const [key, title, subtitle] of [
+            ['top-bar-menu', _('Isle menu'), _('Isle Settings, Lock, Suspend, Restart and Power Off')],
+            ['top-bar-app', _('App name'), _('The app in use; click for its windows and Quit')],
+            ['top-bar-window', _('Window menu'), _('Minimize, Maximize, Tile, Move to Workspace and Close')],
+            ['top-bar-workspaces', _('Workspaces'), _('A dot each: click or scroll to switch. Takes the place of GNOME’s')],
+            ['top-bar-assistant', _('Assistant'), _('A sparkle beside the clock that opens Isle’s assistant')],
+        ]) {
+            const row = switchRow(settings, key, title, subtitle);
+            settings.bind('top-bar-items', row, 'sensitive', Gio.SettingsBindFlags.GET);
+            items.add(row);
+        }
+
+        const clock = new Adw.PreferencesGroup({title: _('Top Bar Clock')});
+        clock.add(choiceRow(settings, 'top-bar-clock', _('Clock in the top bar'),
+            _('At the left or right end of the bar. Click it to open the calendar'), [
+                ['off', _('Off')],
+                ['left', _('Left')],
+                ['right', _('Right')],
+            ]));
+        clock.add(barClockShowsRow(settings));
+        const both = switchRow(settings, 'island-clock-with-bar', _('Keep the island’s clock too'),
+            _('Turn off for the time only once, in the top bar, while it has a clock'));
+        clock.add(both);
+
+        const dock = new Adw.PreferencesGroup({title: _('Dock')});
+        const dockOn = switchRow(settings, 'dock', _('Isle’s dock'), _(DOCK_ABOUT));
+        const dockLook = choiceRow(settings, 'dock-look', _('Look'), _('Black, glass that blurs what is behind it, or a colour of your own'), [
+            ['black', _('Black')],
+            ['glass', _('Glass')],
+            ['clear', _('Clear Glass')],
+            ['crystal', _('Crystal')],
+            ['color', _('Colour')],
+        ]);
+        const dockGlass = glassRow(settings, window, 'dock-tint', 'dock-look');
+        const dockColor = dockColorRow(settings, window);
+        const dockOpacity = Adw.SpinRow.new_with_range(0, 100, 5);
+        dockOpacity.title = _('Opacity');
+        dockOpacity.subtitle = _('Under 100% the dock blurs what is behind it');
+        settings.bind('dock-opacity', dockOpacity, 'value', Gio.SettingsBindFlags.DEFAULT);
+        const magnify = switchRow(settings, 'dock-magnify', _('Magnify under the pointer'),
+            _('Icons grow from their foot as the pointer passes; the dock keeps its length'));
+        const trash = switchRow(settings, 'dock-trash', _('Trash'), _('At the end of the dock: a click opens it'));
+        for (const row of [dockOn, dockLook, dockGlass, dockColor, dockOpacity, magnify, trash])
+            dock.add(row);
+        controlledByBlur(settings, window, [dockLook, dockGlass, dockColor, dockOpacity], 'dock');
+        // The colour and how solid it is: only with the look that uses them.
+        const ownColour = () => {
+            dockColor.visible = dockOpacity.visible = settings.get_string('dock-look') === 'color';
+        };
+        const lookChanged = settings.connect('changed::dock-look', ownColour);
+        window.connect('close-request', () => {
+            settings.disconnect(lookChanged);
+            return false;
+        });
+        ownColour();
+
+        const sync = () => {
+            const standalone = settings.get_boolean('standalone-island');
+            hidden.visible = standalone;
+            whole.sensitive = !standalone;
+            for (const group of [colour, items, clock])
+                group.sensitive = !standalone;
+            both.sensitive = settings.get_string('top-bar-clock') !== 'off' && settings.get_boolean('island-clock');
+            // Off for another extension's panel, the dock still takes the switch: it shows once that is gone.
+            dockOn.subtitle = settings.get_string('dock-blocked') ? _(DOCK_BLOCKED) : _(DOCK_ABOUT);
+            magnify.sensitive = settings.get_boolean('dock');
+        };
+        const changed = ['standalone-island', 'top-bar-clock', 'island-clock', 'dock', 'dock-blocked'].map(key => settings.connect(`changed::${key}`, sync));
+        window.connect('close-request', () => {
+            changed.forEach(id => settings.disconnect(id));
+            return false;
+        });
+        sync();
+        const overview = new Adw.PreferencesGroup({title: _('Overview')});
+        overview.add(switchRow(settings, 'overview-blur', _('Blur the overview’s background'),
+            _('Behind Activities, your wallpaper blurred in place of the plain grey. Blurred once, not every frame; left to Blur My Shell while that is on')));
+        for (const group of [bar, hidden, items, clock, colour, dock, overview])
+            page.add(group);
+        return page;
+    }
+
+    // How the player and the closed island's bars show a song; the alert for a new song is with the other alerts.
+    _addMusic(page, settings) {
+        const music = new Adw.PreferencesGroup({title: _('Music')});
+        music.add(switchRow(settings, 'album-covers', _('Album covers'), _('Off, a music note in their place')));
+        music.add(switchRow(settings, 'lyrics-online', _('Lyrics'), _('Look up the playing song’s lyrics on LRCLIB')));
+        const netease = switchRow(settings, 'lyrics-netease', _('Lyrics from NetEase too'),
+            _('When LRCLIB has none; sends the song’s title and artist to music.163.com'));
+        settings.bind('lyrics-online', netease, 'sensitive', Gio.SettingsBindFlags.GET);
+        music.add(netease);
+        music.add(seekbarWaveRow(settings));
+        music.add(cavaRow(settings, 'bars-follow-music', _('Bars move with the music'),
+            _('The closed island’s bars rise with the song, from cava, only while they show')));
+        page.add(music);
     }
 
     // What a focus session does besides counting. Its lengths, how many sessions make a round and what starts on
@@ -935,6 +1113,125 @@ function agentsFound() {
     ].filter(({provider}) => agents[provider]?.found).map(agent => ({...agent, hooked: Boolean(agents[agent.provider].hooked)}));
 }
 
+const BLUR_MY_SHELL = 'blur-my-shell@aunetx';
+const CONTROLLED = N_('Controlled by Blur My Shell');
+const DOCK_ABOUT = N_('GNOME’s dash at the bottom of the screen: same apps, order and menus');
+const DOCK_BLOCKED = N_('Off for now: another extension has replaced the top bar. It shows once that is turned off');
+/** An extension's state as GNOME's Extensions service gives it: enabled and running. */
+const EXTENSION_ACTIVE = 1;
+
+/** "Follow Blur My Shell": the island, Isle's bar menus and its dock take Blur My Shell's blur and colour, and the bar
+ * is left to it. Not shown while Blur My Shell is not installed; out of reach, and saying why, while it is turned off; kept current as
+ * that changes with Settings open. */
+function followRow(settings, window) {
+    const about = _('Island, top bar and dock use its colour and blur');
+    const row = new Adw.SwitchRow({title: _('Follow Blur My Shell'), subtitle: about});
+    let writing = false;
+    const show = () => {
+        writing = true;
+        row.active = row.sensitive && settings.get_boolean('follow-blur-my-shell');
+        writing = false;
+    };
+    row.connect('notify::active', () => {
+        if (!writing && row.active !== settings.get_boolean('follow-blur-my-shell'))
+            settings.set_boolean('follow-blur-my-shell', row.active);
+    });
+    const changed = settings.connect('changed::follow-blur-my-shell', show);
+    const cancellable = new Gio.Cancellable();
+    const service = 'org.gnome.Shell.Extensions';
+    const path = '/org/gnome/Shell/Extensions';
+    let bus = null, listening = 0;
+    const apply = state => {
+        // null: the service did not answer, and the switch is left to be tried.
+        // Not installed: not shown at all.
+        row.visible = state !== undefined;
+        row.sensitive = state === null || state === EXTENSION_ACTIVE;
+        row.subtitle = state === null || state === EXTENSION_ACTIVE ? about
+            : state === undefined ? _('Blur My Shell is not installed') : _('Blur My Shell is turned off: turn it on in Extensions first');
+        show();
+    };
+    const look = () => bus.call(service, path, service, 'GetExtensionInfo', new GLib.Variant('(s)', [BLUR_MY_SHELL]),
+        new GLib.VariantType('(a{sv})'), Gio.DBusCallFlags.NONE, 2000, cancellable, (connection, result) => {
+            try {
+                const info = connection.call_finish(result).get_child_value(0).recursiveUnpack();
+                apply(info.state);
+            } catch {
+                if (!cancellable.is_cancelled())
+                    apply(null);
+            }
+        });
+    try {
+        bus = Gio.DBus.session;
+        listening = bus.signal_subscribe(service, service, 'ExtensionStateChanged', path, null, Gio.DBusSignalFlags.NONE,
+            (_bus, _sender, _path, _iface, _signal, parameters) => parameters.get_child_value(0).unpack() === BLUR_MY_SHELL && look());
+        look();
+    } catch {
+        apply(null);
+    }
+    window.connect('close-request', () => {
+        cancellable.cancel();
+        settings.disconnect(changed);
+        if (listening)
+            bus.signal_unsubscribe(listening);
+        return false;
+    });
+    show();
+    return row;
+}
+
+/** `widgets` (rows, or a whole group) are out of reach and say "Controlled by Blur My Shell" while Isle follows it;
+ * what they were set to is kept, and applies again once it does not. `usable`: a switch they also need on. */
+function controlledByBlur(settings, window, widgets, usable = null) {
+    const own = widgets.map(widget => ('subtitle' in widget ? widget.subtitle : widget.description) ?? '');
+    const sync = () => {
+        const followed = settings.get_boolean('follow-blur-my-shell');
+        widgets.forEach((widget, index) => {
+            widget.sensitive = !followed && (!usable || settings.get_boolean(usable));
+            const text = followed ? _(CONTROLLED) : own[index];
+            if ('subtitle' in widget)
+                widget.subtitle = text;
+            else
+                widget.description = text;
+        });
+    };
+    const changed = ['follow-blur-my-shell', ...usable ? [usable] : []].map(key => settings.connect(`changed::${key}`, sync));
+    window.connect('close-request', () => {
+        changed.forEach(id => settings.disconnect(id));
+        return false;
+    });
+    sync();
+}
+
+/** The dock's own colour (dock-color, #rrggbb), picked from a swatch on the row. */
+function dockColorRow(settings, window) {
+    const row = new Adw.ActionRow({title: _('Colour'), subtitle: _('The dock’s own colour')});
+    const button = new Gtk.ColorDialogButton({dialog: new Gtk.ColorDialog({title: _('Dock colour'), with_alpha: false}),
+        valign: Gtk.Align.CENTER});
+    row.add_suffix(button);
+    row.activatable_widget = button;
+    const hex = ({red, green, blue}) => `#${[red, green, blue].map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('')}`;
+    let syncing = false;
+    const sync = () => {
+        const rgba = new Gdk.RGBA();
+        if (!rgba.parse(settings.get_string('dock-color')))
+            rgba.parse('#000000');
+        syncing = true;
+        button.rgba = rgba;
+        syncing = false;
+    };
+    button.connect('notify::rgba', () => {
+        if (!syncing && hex(button.rgba) !== settings.get_string('dock-color'))
+            settings.set_string('dock-color', hex(button.rgba));
+    });
+    const changed = settings.connect('changed::dock-color', sync);
+    window.connect('close-request', () => {
+        settings.disconnect(changed);
+        return false;
+    });
+    sync();
+    return row;
+}
+
 /** A switch bound to a boolean key. */
 function switchRow(settings, key, title, subtitle) {
     const row = new Adw.SwitchRow({title, subtitle});
@@ -942,8 +1239,81 @@ function switchRow(settings, key, title, subtitle) {
     return row;
 }
 
-/** How dark the Glass look is, Clear to Dark; shown only while the island is glass. */
-function glassRow(settings, window) {
+function blurMyShellRow(settings, cancellable) {
+    const row = switchRow(settings, 'blur-my-shell', _('Blur pill with Blur My Shell'),
+        _('Use Blur My Shell’s Popups pipeline for Glass and Clear Glass pills'));
+    let bus;
+    try {
+        bus = Gio.DBus.session;
+    } catch {
+        return row;
+    }
+    const extensions = 'org.gnome.Shell.Extensions';
+    bus.call(extensions, '/org/gnome/Shell/Extensions', extensions, 'GetExtensionInfo',
+        new GLib.Variant('(s)', ['blur-my-shell@aunetx']), new GLib.VariantType('(a{sv})'),
+        Gio.DBusCallFlags.NONE, 2000, cancellable, (connection, result) => {
+            let info;
+            try {
+                info = connection.call_finish(result).get_child_value(0);
+            } catch {
+                // A failed lookup leaves the switch editable.
+                return;
+            }
+            if (!cancellable.is_cancelled() && info.n_children() === 0) {
+                // Not shown; the saved choice is kept for when Blur My Shell is installed.
+                row.visible = false;
+                Gio.Settings.unbind(row, 'active');
+                row.active = false;
+                row.sensitive = false;
+                row.subtitle = _('Requires Blur My Shell');
+            }
+        });
+    return row;
+}
+
+/** How long the island takes to open and close, from snappy to slow, in steps of 50 ms. */
+function motionRow(settings) {
+    const key = 'island-motion-ms';
+    const [, range] = settings.settings_schema.get_key(key).get_range().recursiveUnpack();
+    const usual = settings.get_default_value(key).unpack();
+    const row = new Adw.ActionRow({title: _('Open and close speed')});
+    const scale = new Gtk.Scale({
+        adjustment: new Gtk.Adjustment({lower: range[0], upper: range[1], step_increment: 50, page_increment: 150}),
+        draw_value: false, width_request: 150, valign: Gtk.Align.CENTER,
+    });
+    scale.add_mark(usual, Gtk.PositionType.BOTTOM, null);
+    const ends = new Gtk.Box({spacing: 6, valign: Gtk.Align.CENTER});
+    ends.append(new Gtk.Label({label: _('Snappy'), css_classes: ['dim-label', 'caption']}));
+    ends.append(scale);
+    ends.append(new Gtk.Label({label: _('Slow'), css_classes: ['dim-label', 'caption']}));
+    row.add_suffix(ends);
+    row.activatable_widget = scale;
+    const step = () => Math.round(scale.get_value() / 50) * 50;
+    let syncing = false;
+    const sync = () => {
+        const value = settings.get_int(key);
+        // The knob stays under the pointer: moved only for a change from elsewhere.
+        if (step() !== value) {
+            syncing = true;
+            scale.set_value(value);
+            syncing = false;
+        }
+        const seconds = (value / 1000).toFixed(2);
+        row.subtitle = value === usual ? _('{seconds} s, as Isle comes', {seconds}) : _('{seconds} s', {seconds});
+    };
+    scale.connect('value-changed', () => {
+        if (!syncing && settings.get_int(key) !== step())
+            settings.set_int(key, step());
+    });
+    const changed = settings.connect(`changed::${key}`, sync);
+    row.connect('destroy', () => settings.disconnect(changed));
+    sync();
+    return row;
+}
+
+/** How dark the Glass look is, Clear to Dark; shown only while the island is glass (or, with `key` and `look` the
+ * dock's, while the dock is). */
+function glassRow(settings, window, key = 'glass-tint', look = 'island-theme') {
     const row = new Adw.ActionRow({title: _('Glass')});
     const scale = new Gtk.Scale({
         adjustment: new Gtk.Adjustment({lower: 0, upper: 100, step_increment: 5, page_increment: 25}),
@@ -966,20 +1336,20 @@ function glassRow(settings, window) {
         // Stored in steps of 5; the knob stays under the pointer meanwhile.
         const value = Math.round(scale.get_value() / 5) * 5;
         describe(value);
-        if (settings.get_int('glass-tint') !== value)
-            settings.set_int('glass-tint', value);
+        if (settings.get_int(key) !== value)
+            settings.set_int(key, value);
     });
     const sync = () => {
-        const value = settings.get_int('glass-tint');
+        const value = settings.get_int(key);
         if (Math.round(scale.get_value() / 5) * 5 !== value) {
             syncing = true;
             scale.set_value(value);
             syncing = false;
         }
         describe(value);
-        row.visible = settings.get_string('island-theme') === 'glass';
+        row.visible = settings.get_string(look) === 'glass';
     };
-    const changed = ['glass-tint', 'island-theme'].map(key => settings.connect(`changed::${key}`, sync));
+    const changed = [key, look].map(key => settings.connect(`changed::${key}`, sync));
     window.connect('close-request', () => {
         changed.forEach(id => settings.disconnect(id));
         return false;
@@ -990,7 +1360,7 @@ function glassRow(settings, window) {
 
 /** The top bar beside the island, from glass to black, on a slider. */
 function topBarRow(settings, window) {
-    const row = new Adw.ActionRow({title: _('Top bar')});
+    const row = new Adw.ActionRow({title: _('Opacity')});
     const scale = new Gtk.Scale({
         adjustment: new Gtk.Adjustment({lower: 0, upper: 100, step_increment: 5, page_increment: 25}),
         draw_value: false, width_request: 150, valign: Gtk.Align.CENTER,
@@ -999,15 +1369,18 @@ function topBarRow(settings, window) {
     const ends = new Gtk.Box({spacing: 6, valign: Gtk.Align.CENTER});
     ends.append(new Gtk.Label({label: _('Glass'), css_classes: ['dim-label', 'caption']}));
     ends.append(scale);
-    ends.append(new Gtk.Label({label: _('Black'), css_classes: ['dim-label', 'caption']}));
+    const full = new Gtk.Label({css_classes: ['dim-label', 'caption']});
+    ends.append(full);
     row.add_suffix(ends);
+    const light = () => settings.get_string('top-bar-tone') === 'light';
     row.activatable_widget = scale;
     // Unset, the older Glass or Black choice says (as TopBar.opacity in shell.js).
     const current = () => settings.get_user_value('top-bar-opacity') ? settings.get_int('top-bar-opacity')
         : settings.get_string('top-bar-style') === 'black' ? 100 : 0;
     const describe = value => {
-        row.subtitle = value <= 0 ? _('See-through glass') : value >= 100 ? _('The island blends into the bar')
-            : _('{percent}% black', {percent: value});
+        full.label = light() ? _('White') : _('Black');
+        row.subtitle = value <= 0 ? _('See-through glass') : light() ? _('{percent}% white', {percent: value})
+            : value >= 100 ? _('The island blends into the bar') : _('{percent}% black', {percent: value});
     };
     let syncing = false;
     scale.connect('value-changed', () => {
@@ -1033,7 +1406,7 @@ function topBarRow(settings, window) {
         // Isle's colour only: left to others, the slider has nothing to set.
         row.sensitive = settings.get_boolean('top-bar-color');
     };
-    const changed = ['top-bar-opacity', 'top-bar-style', 'top-bar-color'].map(key => settings.connect(`changed::${key}`, sync));
+    const changed = ['top-bar-opacity', 'top-bar-style', 'top-bar-color', 'top-bar-tone'].map(key => settings.connect(`changed::${key}`, sync));
     window.connect('close-request', () => {
         changed.forEach(id => settings.disconnect(id));
         return false;
@@ -1067,6 +1440,25 @@ function barClockShowsRow(settings) {
         settings.connect('changed::clock-meridiem', relabel)];
     row.connect('destroy', () => changed.forEach(id => settings.disconnect(id)));
     byClock();
+    return row;
+}
+
+/** Whether a see-through bar's text turns dark on a light wallpaper; only for a bar that shows the wallpaper. */
+function darkTextRow(settings, window) {
+    const row = switchRow(settings, 'top-bar-dark-text', _('Dark text on a light wallpaper'),
+        _('A see-through top bar’s text and icons turn dark while the wallpaper behind them is light'));
+    // As TopBar.opacity and SHADOW_BELOW in shell.js.
+    const sync = () => {
+        const opacity = settings.get_user_value('top-bar-opacity') ? settings.get_int('top-bar-opacity')
+            : settings.get_string('top-bar-style') === 'black' ? 100 : 0;
+        row.sensitive = opacity < 50 && settings.get_boolean('top-bar-color');
+    };
+    const changed = ['top-bar-opacity', 'top-bar-style', 'top-bar-color'].map(key => settings.connect(`changed::${key}`, sync));
+    window.connect('close-request', () => {
+        changed.forEach(id => settings.disconnect(id));
+        return false;
+    });
+    sync();
     return row;
 }
 
@@ -1393,20 +1785,13 @@ function systemMonitorGroup(settings) {
         switchRow(settings, 'system-gpu', _('GPU'), _('Use as AMD, Intel or NVIDIA graphics report it')),
         switchRow(settings, 'system-memory', _('Memory'), _('Used and total RAM, and its share')),
         switchRow(settings, 'system-network', _('Network'), _('Download and upload speeds')),
-        switchRow(settings, 'system-network-graph', _('Network graph'), _('Download and upload as a graph beside their speeds')),
+        switchRow(settings, 'system-network-graph', _('Graphs'), _('Each card’s last minute as a small graph')),
         spinRow(settings, 'system-interval', _('Refresh interval'), _('Seconds between samples while the page is open'), 1, 10),
     ];
-    // The graph only while the System page is on and shows the network; the rest while it is on.
-    const graph = rows[4];
     for (const row of rows) {
-        if (row !== graph)
-            settings.bind('system-enabled', row, 'sensitive', Gio.SettingsBindFlags.GET);
+        settings.bind('system-enabled', row, 'sensitive', Gio.SettingsBindFlags.GET);
         group.add(row);
     }
-    const byNetwork = () => (graph.sensitive = settings.get_boolean('system-enabled') && settings.get_boolean('system-network'));
-    const ids = ['system-enabled', 'system-network'].map(key => settings.connect(`changed::${key}`, byNetwork));
-    graph.connect('destroy', () => ids.forEach(id => settings.disconnect(id)));
-    byNetwork();
     return group;
 }
 
@@ -1866,8 +2251,13 @@ function usageProviders(settings) {
 /** The seekbar's wave, from cava: greyed out, saying so, while cava isn't installed (looked for each time
  * Settings open). */
 function seekbarWaveRow(settings) {
-    const row = switchRow(settings, 'seekbar-wave', _('Seekbar moves with the music'),
+    return cavaRow(settings, 'seekbar-wave', _('Seekbar moves with the music'),
         _('The played part swells as loud as the song, from cava, only while the player is open'));
+}
+
+/** A switch for something drawn from cava: greyed out, saying so, while cava isn't installed. */
+function cavaRow(settings, key, title, subtitle) {
+    const row = switchRow(settings, key, title, subtitle);
     if (GLib.find_program_in_path('cava') === null) {
         lockSwitch(row, true);
         row.subtitle = _('Needs cava: install it from your distribution’s packages (for example, sudo apt install cava)');
