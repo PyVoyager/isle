@@ -151,6 +151,59 @@ test('contrastRatio, rgbHex, and pickContrastFg handle pastel and dark accents',
     assert.equal(Theme.isLightColor(Theme.pickContrastFg(mauve)), false);
     assert.deepEqual(Theme.pickContrastFg(blue), [1, 1, 1]);
     assert.deepEqual(Theme.pickContrastFg(orange), [1, 1, 1]);
+    assert.deepEqual(Theme.pickContrastFg([0.6, 0.6, 0.6]), [0.094, 0.098, 0.149]);
+});
+
+test('resolveSystemPalette selects high-contrast fallback fg when probed fg is unusable on light user surface', () => {
+    const palette = Theme.resolveSystemPalette({
+        colorScheme: 'prefer-dark',
+        gtkTheme: 'Custom-Dark',
+        userTheme: 'Custom-User',
+        probed: {
+            surface: [0.7, 0.7, 0.7],
+            fg: [0.72, 0.72, 0.72],
+        },
+    });
+    assert.ok(Theme.contrastRatio(palette.surface, palette.fg) >= 4.5,
+        `expected >= 4.5:1 contrast, got ${Theme.contrastRatio(palette.surface, palette.fg)}`);
+    Theme.setTheme('system', 0, palette);
+    const neutral = Theme.semantic([1, 1, 1]);
+    assert.deepEqual(neutral, palette.fg);
+    assert.ok(Theme.contrastRatio(palette.surface, neutral) >= 4.5);
+
+    const css = Theme.buildSystemStylesheet(palette);
+    const fgHex = Theme.rgbHex(palette.fg);
+    assert.ok(css.includes(`.isle-clip,\n#isleIsland.isle-system.isle-system-palette .isle-peek-code { color: ${fgHex}; }`),
+        'expected .isle-clip and .isle-peek-code to receive palette fg color');
+
+    const midSurfacePalette = Theme.resolveSystemPalette({
+        colorScheme: 'prefer-dark',
+        gtkTheme: 'Custom-Dark',
+        userTheme: 'Custom-User',
+        probed: {
+            surface: [0.5, 0.5, 0.5],
+            fg: [0.52, 0.52, 0.52],
+        },
+    });
+    assert.ok(Theme.contrastRatio(midSurfacePalette.surface, midSurfacePalette.fg) >= 4.5,
+        `expected >= 4.5:1 contrast on [0.5, 0.5, 0.5], got ${Theme.contrastRatio(midSurfacePalette.surface, midSurfacePalette.fg)}`);
+
+    const lowContrastCardPalette = Theme.resolveSystemPalette({
+        colorScheme: 'prefer-dark',
+        gtkTheme: 'Custom-Dark',
+        userTheme: 'Custom-Dark',
+        probed: {
+            surface: [0.14, 0.14, 0.14],
+            fg: [1, 1, 1],
+            card: [0.65, 0.65, 0.65],
+            cardHover: [0.7, 0.7, 0.7],
+        },
+    });
+    for (const bg of [lowContrastCardPalette.card, lowContrastCardPalette.cardHover, lowContrastCardPalette.cardActive]) {
+        assert.ok(Theme.contrastRatio(bg, lowContrastCardPalette.fg) >= 4.5,
+            `expected >= 4.5:1 contrast between card state and fg, got ${Theme.contrastRatio(bg, lowContrastCardPalette.fg)}`);
+    }
+    Theme.setTheme('black');
 });
 
 test('resolveSystemPalette and buildSystemStylesheet adapt to Catppuccin, light user themes, Adwaita and Yaru', () => {
@@ -337,6 +390,10 @@ test('buildSystemStylesheet preserves mic button, warning/critical/done states, 
     const calActionFocusIdx = lightCss.indexOf('.isle-cal-action:focus,');
     const calPrimaryFocusIdx = lightCss.indexOf('.isle-cal-primary:focus {');
     assert.ok(calActionFocusIdx >= 0 && calPrimaryFocusIdx > calActionFocusIdx, '.isle-cal-primary:focus must follow .isle-cal-action:focus');
+
+    const pillWhiteFocusIdx = lightCss.indexOf('.isle-pill-white:focus {');
+    const pillDecisionFocusIdx = lightCss.indexOf('.isle-pill-decision:focus {');
+    assert.ok(pillWhiteFocusIdx >= 0 && pillDecisionFocusIdx > pillWhiteFocusIdx, '.isle-pill-decision:focus must follow .isle-pill-white:focus');
 
     for (const selector of [
         '.isle-system-fill.warm {',

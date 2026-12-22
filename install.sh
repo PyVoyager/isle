@@ -147,10 +147,11 @@ mkdir -p "$(dirname "$DEST")"
 cp -r gnome-extension/. "$STAGE/"
 glib-compile-schemas "$STAGE/schemas"
 # Its words in your language, from po/; a release package has them ready-made in the extension's locale/.
-if [ -d po ] && [ ! -d gnome-extension/locale ]; then
+if [ -d po ]; then
     if command -v msgfmt >/dev/null; then
+        rm -rf "$STAGE/locale"
         scripts/translations.sh compile "$STAGE"
-    else
+    elif [ ! -d "$STAGE/locale" ]; then
         echo "msgfmt isn't installed (the gettext package), so Isle stays in English; install it and run this again for your language."
     fi
 fi

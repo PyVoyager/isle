@@ -50,7 +50,19 @@ import {TimerPage} from './pages/timer.js';
 import {UsagePage} from './pages/usage.js';
 import {SystemPage} from './pages/system.js';
 import {ReminderWatcher} from './reminders.js';
-import {attachResultsTarget, closeResultsTarget, createResultsTarget, deliverResults, detachResultsTarget, flushResults, resetResultsTarget} from './resultsTarget.js';
+import {
+    attachController,
+    attachResultsTarget,
+    closeResultsTarget,
+    createResultsTarget,
+    deliverResults,
+    detachController,
+    detachResultsTarget,
+    flushResults,
+    markControllerReady,
+    resetResultsTarget,
+    waitActiveController,
+} from './resultsTarget.js';
 import * as Theme from './theme.js';
 import {GREETING, InstalledApps, UNDO_MS, VoiceView, stopUnit, actionTypes, aiSettings, openSetUp, openSignIn, runActions, signInHint, stopPending, voiceContext} from './voice.js';
 import {autoHide, fullscreenTakes, revealBand} from './visibilityRules.js';
@@ -212,6 +224,7 @@ export class Controller {
         // and bumped when isled restarts so stale batches cannot answer a new request's step.
         this._resultsTarget = handoff?.resultsTarget ?? createResultsTarget(this._daemon);
         attachResultsTarget(this._resultsTarget, this._daemon);
+        attachController(this._resultsTarget, this);
         // Heard once everything listening is built (see `_connectAll`).
         this._daemon.hold();
         this._timeouts = new Map();
@@ -271,6 +284,7 @@ export class Controller {
         this._voiceTarget = null;
         /** Actions waiting for the island to close; see `closeThen`. */
         this._voiceAfter = [];
+        this._voiceAfterDeadline = 0;
         /** The window text was last selected in, so a selection only goes to the AI from where it was made. */
         this._selectedIn = null;
         /** With the island on every display, its copies on the others (see mirror.js), and what their closed
@@ -477,6 +491,7 @@ export class Controller {
             this._onHoverChanged();
         this._render();
         this._restoreReloadState();
+        markControllerReady(this._resultsTarget, this);
         this._later('warm', WARM_START_MS, () => this._warmUp(true));
         this._daemon.release();
     }
@@ -928,8 +943,15 @@ export class Controller {
                     return;
                 }
             }
-            if (event.kind === 'battery_low' && Math.round(event.percent) === this._settings.get_int('battery-low-level'))
-                this._warnedCustomLevel = Math.round(event.percent);
+            if (event.kind === 'battery_low') {
+                const level = this._settings.get_int('battery-low-level');
+                const crossedLevel = [5, 10, 15, 20].find(l => event.percent <= l);
+                if (crossedLevel === level) {
+                    if (this._warnedCustomLevel === level)
+                        return;
+                    this._warnedCustomLevel = level;
+                }
+            }
             this._postSystemAlert(Alerts.system(event), SYSTEM_ALERTS[event.kind] ?? 'power',
                 URGENT_SYSTEM_ALERTS.includes(event.kind));
         });
@@ -3616,7 +3638,7 @@ export class Controller {
             const resultsTarget = this._resultsTarget;
             const generation = resultsTarget.generation;
             const owner = this._daemon.owner('assistant');
-            runActions(state.actions, this._voiceActions()).then(results =>
+            runActions(state.actions, this._liveVoiceActions(generation)).then(results =>
                 deliverResults(resultsTarget, generation, owner, step, results));
         }
         this._syncAssistantBusy();
@@ -3651,7 +3673,7 @@ export class Controller {
         }
         if (state.phase === 'reply' && state.turn !== this._voiceTurn) {
             this._voiceTurn = state.turn;
-            runActions(state.actions, this._voiceActions());
+            runActions(state.actions, this._liveVoiceActions());
             // In the conversation the answer is already in the list: the field is ready for the next word.
             if (this._voice.chatOpen && !state.listen) {
                 // Not once closed meanwhile (Esc, or an action that closes it first, as `write` does).
@@ -3681,7 +3703,7 @@ export class Controller {
             return;
         if (state.phase === 'reply' && state.turn !== this._voiceTurn) {
             this._voiceTurn = state.turn;
-            runActions(state.actions, this._voiceActions());
+            runActions(state.actions, this._liveVoiceActions());
         } else if (state.phase !== 'error') {
             return;
         }
@@ -3787,14 +3809,25 @@ export class Controller {
             (this._voice?.phase === 'thinking' && this._sentRequest === this._listenRequest) ||
             VOICE_WORKING.includes(this._daemon.state.assistant?.phase)
         );
+        const voiceAfter = this._voiceAfter.splice(0);
+        const voiceAfterDeadline = this._voiceAfterDeadline;
+        this._voiceAfterDeadline = 0;
+        if (voiceAfter.length)
+            this._cancel('voice-after');
         return {
             deciding,
             resultsTarget: this._resultsTarget,
-            assistantOwner: this._daemon.owner('assistant'),
+            assistantOwner: this._daemon.handoffAssistantOwner(),
             assistantSeen: this._assistantSeen,
             voiceInBackground: this._voiceInBackground || Boolean(deciding) || voiceWorking,
+            closedListeningAt: this._closedListeningAt,
             voiceTurn: this._voiceTurn,
             voiceStep: this._voiceStep,
+            pickedPage: this._expanded?.page?.name ?? null,
+            pagePickedAt: this._pagePickedAt,
+            voiceTarget: this._voiceTarget,
+            voiceAfter,
+            voiceAfterDeadline,
         };
     }
 
@@ -3805,8 +3838,23 @@ export class Controller {
             return;
         this._assistantSeen = handoff.assistantSeen;
         this._voiceInBackground = handoff.voiceInBackground;
+        this._closedListeningAt = handoff.closedListeningAt ?? 0;
         this._voiceTurn = handoff.voiceTurn;
         this._voiceStep = handoff.voiceStep;
+        this._voiceTarget = handoff.voiceTarget ?? null;
+        if (handoff.voiceAfter?.length) {
+            this._voiceAfter.push(...handoff.voiceAfter);
+            this._voiceAfterDeadline = handoff.voiceAfterDeadline ?? 0;
+            const remainingMs = Math.max(0, Math.ceil((this._voiceAfterDeadline - GLib.get_monotonic_time()) / 1000));
+            this._later('voice-after', remainingMs, () => this._runVoiceAfter());
+        }
+        if (handoff.pickedPage && handoff.pagePickedAt) {
+            const page = this._expanded?.pageNamed(handoff.pickedPage);
+            if (page?.available) {
+                this._expanded.showPage(this._expanded.pages.indexOf(page));
+                this._pagePickedAt = handoff.pagePickedAt;
+            }
+        }
         if (!handoff.deciding)
             return;
         const {action, resolve, deadline} = handoff.deciding;
@@ -3954,14 +4002,47 @@ export class Controller {
             this._later('voice-close', ms, () => this.collapse());
     }
 
+    /** Resolves action services against the current live controller on each step so live reloads don't strand batches. */
+    _liveVoiceActions(generation = this._resultsTarget.generation) {
+        const resultsTarget = this._resultsTarget;
+        const targetWindow = this._voiceTarget;
+        let launched = null;
+        return async () => {
+            const active = await waitActiveController(resultsTarget, generation);
+            if (!active || active._destroying || resultsTarget.generation !== generation)
+                return null;
+            const actions = active._voiceActions(targetWindow);
+            Object.defineProperty(actions, 'launched', {
+                get: () => launched,
+                set: value => { launched = value; },
+                enumerable: true,
+            });
+            return actions;
+        };
+    }
+
+    _runVoiceAfter() {
+        const callbacks = this._voiceAfter;
+        this._voiceAfter = [];
+        this._voiceAfterDeadline = 0;
+        const live = this._voiceActions();
+        for (const run of callbacks) {
+            try {
+                run(live);
+            } catch (e) {
+                console.warn(`Isle: deferred voice action failed: ${e.message}`);
+            }
+        }
+    }
+
     /** What the assistant's actions act on; see `ACTIONS` in voice.js. */
-    _voiceActions() {
+    _voiceActions(target = this._voiceTarget) {
         return {
             daemon: this._daemon,
             eventCalendar: () => this._settings.get_string('event-calendar'),
             audio: this._audio,
             notifications: this._notifications,
-            target: this._voiceTarget,
+            target,
             writer: this._writer,
             decide: action => this._decide(action),
             // The answer shows for a moment, then the page.
@@ -3977,12 +4058,9 @@ export class Controller {
             // Every close-first action of an answer runs, in order, once the island has closed.
             closeThen: callback => {
                 this._voiceAfter.push(callback);
+                this._voiceAfterDeadline = GLib.get_monotonic_time() + 450 * 1000;
                 this.collapse();
-                this._later('voice-after', 450, () => {
-                    const callbacks = this._voiceAfter;
-                    this._voiceAfter = [];
-                    callbacks.forEach(run => run());
-                });
+                this._later('voice-after', 450, () => this._runVoiceAfter());
             },
         };
     }
@@ -4119,6 +4197,10 @@ export class Controller {
         this._setKeyboard(false);
         for (const name of [...this._timeouts.keys()])
             this._cancel(name);
+        if (!keepOperations) {
+            this._voiceAfter = [];
+            this._voiceAfterDeadline = 0;
+        }
         this._destroying = true;
         this._syncEscape(false);
         this._saving?.cancel();
@@ -4175,10 +4257,12 @@ export class Controller {
         this._notifications.destroy();
         this._topBar.destroy();
         if (this._resultsTarget) {
-            if (keepOperations)
+            if (keepOperations) {
+                detachController(this._resultsTarget, this);
                 detachResultsTarget(this._resultsTarget, this._daemon);
-            else
+            } else {
                 closeResultsTarget(this._resultsTarget);
+            }
         }
         this._daemon.destroy();
         this._settings = null;
@@ -4222,10 +4306,12 @@ export class Controller {
         if (!keepOperations && this._daemon?.running)
             this._daemon.call('share', 'Stop');
         if (this._resultsTarget) {
-            if (keepOperations)
+            if (keepOperations) {
+                detachController(this._resultsTarget, this);
                 detachResultsTarget(this._resultsTarget, this._daemon);
-            else
+            } else {
                 closeResultsTarget(this._resultsTarget);
+            }
         }
         if (!keepOperations)
             stopPending();
@@ -4233,6 +4319,8 @@ export class Controller {
             this._pendingHandoff.deciding?.resolve(false);
             this._pendingHandoff = null;
         }
+        this._voiceAfter = [];
+        this._voiceAfterDeadline = 0;
         if (this._primaryChanged)
             global.display.get_selection().disconnect(this._primaryChanged);
         if (this._panelAdded)

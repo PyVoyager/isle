@@ -17,7 +17,7 @@ const SAMPLE_RATE: usize = 16_000;
 const MIN_SAMPLES: usize = SAMPLE_RATE * 3 / 2;
 
 /// Phrases Whisper makes up from noise (it learnt them from video subtitles).
-const HALLUCINATIONS: [&str; 13] = [
+const HALLUCINATIONS: &[&str] = &[
     "terima kasih",
     "thank you",
     "thanks for watching",
@@ -26,25 +26,54 @@ const HALLUCINATIONS: [&str; 13] = [
     "sampai jumpa",
     "subtitle",
     "selamat menonton",
-    // Russian videos' credits and sign-offs ("Субтитры сделал…", "Продолжение следует…").
-    "субтитры",
-    "редактор субтитров",
-    "продолжение следует",
+    // Russian videos' credits and sign-offs ("Субтитры сделал…").
+    "субтитры сделал",
+    "субтитры делал",
+    "субтитры подготовил",
+    "субтитры создавал",
+    "субтитры добавил",
     "спасибо за просмотр",
     "подписывайтесь на канал",
 ];
 
+/// Phrases that are only hallucinated when spoken alone ("Продолжение следует...").
+const EXACT_HALLUCINATIONS: &[&str] = &["продолжение следует"];
+
 /// Whisper hears Indonesian as Malay at times; both mean Indonesian here.
 const ALIASES: [(&str, &str); 1] = [("ms", "id")];
+
+/// Matches credit-style endings (`:`, `-`, empty, or `<letter>.`).
+fn starts_with_credit_tail(s: &str) -> bool {
+    let s = s.trim_start();
+    if s.is_empty() || s.starts_with([':', '-', '—', '–']) {
+        return true;
+    }
+    let mut chars = s.chars();
+    matches!((chars.next(), chars.next()), (Some(c), Some('.')) if c.is_alphabetic())
+}
+
+/// Matches standalone "Редактор субтитров" or credit lines with punctuation/initials/proofreader.
+fn is_subtitle_editor_credit(words: &str) -> bool {
+    let Some(rest) = words.strip_prefix("редактор субтитров") else {
+        return false;
+    };
+    if starts_with_credit_tail(rest) {
+        return true;
+    }
+    rest.split_once("корректор")
+        .is_some_and(|(_, after)| !after.trim_start().is_empty() && starts_with_credit_tail(after))
+}
 
 /// Whether a segment was really said. Noise has a high no-speech score (~0.9) and real speech a
 /// low one (~0.02); a usual made-up phrase must sound clearly like speech to count.
 pub fn heard(text: &str, no_speech: f32) -> bool {
     let words = text.trim().to_lowercase();
-    let words = words.trim_matches(['.', '!', '?', ',']);
+    let words = words.trim_matches(['.', '!', '?', ',', '…']).trim();
     let made_up = HALLUCINATIONS
         .iter()
-        .any(|phrase| words.starts_with(phrase));
+        .any(|phrase| words.starts_with(phrase))
+        || is_subtitle_editor_credit(words)
+        || EXACT_HALLUCINATIONS.iter().any(|&phrase| words == phrase);
     no_speech < if made_up { 0.2 } else { 0.5 }
 }
 
@@ -280,7 +309,24 @@ mod tests {
         // Only at the start: a request that ends in thanks is kept.
         assert!(heard("Open Files, thank you", 0.3));
         assert!(!heard(" Продолжение следует...", 0.3));
+        assert!(!heard("Продолжение следует…", 0.3));
+        assert!(heard("Продолжение следует сохранить в файл", 0.3));
         assert!(!heard("Субтитры сделал DimaTorzok", 0.25));
+        assert!(heard("Субтитры включи", 0.3));
+        assert!(heard("Редактор субтитров открой", 0.3));
+        assert!(heard("Редактор субтитров открой, корректор не нужен", 0.3));
+        assert!(!heard("Редактор субтитров.", 0.3));
+        assert!(!heard("Редактор субтитров Д.Иванов", 0.3));
+        assert!(!heard("Редактор субтитров Д. Иванов", 0.3));
+        assert!(!heard("Редактор субтитров: Иван Иванов", 0.3));
+        assert!(!heard(
+            "Редактор субтитров А.Синецкая Корректор А.Егорова",
+            0.3
+        ));
+        assert!(!heard(
+            "Редактор субтитров Иван Петров Корректор А.Егорова",
+            0.3
+        ));
         assert!(heard("Открой файлы, спасибо за просмотр", 0.3));
     }
 

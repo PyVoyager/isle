@@ -2019,6 +2019,35 @@
 #isleIsland.isle-translucent .isle-entry,
 #isleIsland.isle-translucent .isle-stepper-entry { caret-color: #3584e4; selection-background-color: #3584e4; }
 
+/* System accent fallback (GNOME 46 without -st-accent-color; overridden by .isle-accent-system below on 47+
+ * when the dynamic palette stylesheet is not loaded). */
+#isleIsland.isle-system .isle-pill-accent,
+#isleIsland.isle-system .isle-card-run,
+#isleIsland.isle-system .isle-pill-decision,
+#isleIsland.isle-system .isle-voice-send,
+#isleIsland.isle-system .isle-call-control:checked,
+#isleIsland.isle-system .isle-cal-world-toggle:checked,
+#isleIsland.isle-system .isle-dnd-toggle:checked,
+#isleIsland.isle-system .isle-cal-primary {
+  color: #ffffff;
+  background-color: #3584e4;
+}
+#isleIsland.isle-system .isle-pill-accent:hover,
+#isleIsland.isle-system .isle-card-run:hover,
+#isleIsland.isle-system .isle-pill-decision:hover,
+#isleIsland.isle-system .isle-voice-send:hover,
+#isleIsland.isle-system .isle-call-control:checked:hover,
+#isleIsland.isle-system .isle-cal-world-toggle:checked:hover,
+#isleIsland.isle-system .isle-dnd-toggle:checked:hover,
+#isleIsland.isle-system .isle-cal-primary:hover { background-color: #4a90e8; }
+#isleIsland.isle-system .isle-pill-accent:active,
+#isleIsland.isle-system .isle-card-run:active,
+#isleIsland.isle-system .isle-pill-decision:active,
+#isleIsland.isle-system .isle-cal-primary:active { background-color: #2a76d3; }
+#isleIsland.isle-system .isle-card-run .isle-card-key { color: rgba(255, 255, 255, 0.75); }
+#isleIsland.isle-system .isle-entry,
+#isleIsland.isle-system .isle-stepper-entry { caret-color: #3584e4; selection-background-color: #3584e4; }
+
 /* GNOME 47 and later: the accent the user picked in Settings → Appearance (controller.js adds the class). */
 #isleIsland.isle-accent-system .isle-pill-accent,
 #isleIsland.isle-accent-system .isle-card-run,
@@ -2059,36 +2088,8 @@
 
 /* island-theme "system" (theme.js, controller.js): adapts to GNOME's colour scheme, shell surface and accent. */
 
-/* System accent fallback (GNOME 46 without -st-accent-color; overridden by .isle-accent-system on 47+
- * when the dynamic palette stylesheet is not loaded). */
-#isleIsland.isle-system .isle-pill-accent,
-#isleIsland.isle-system .isle-card-run,
-#isleIsland.isle-system .isle-pill-decision,
-#isleIsland.isle-system .isle-voice-send,
-#isleIsland.isle-system .isle-call-control:checked,
-#isleIsland.isle-system .isle-cal-world-toggle:checked,
-#isleIsland.isle-system .isle-dnd-toggle:checked,
-#isleIsland.isle-system .isle-cal-primary {
-  color: #ffffff;
-  background-color: #3584e4;
-}
-#isleIsland.isle-system .isle-pill-accent:hover,
-#isleIsland.isle-system .isle-card-run:hover,
-#isleIsland.isle-system .isle-pill-decision:hover,
-#isleIsland.isle-system .isle-voice-send:hover,
-#isleIsland.isle-system .isle-call-control:checked:hover,
-#isleIsland.isle-system .isle-cal-world-toggle:checked:hover,
-#isleIsland.isle-system .isle-dnd-toggle:checked:hover,
-#isleIsland.isle-system .isle-cal-primary:hover { background-color: #4a90e8; }
-#isleIsland.isle-system .isle-pill-accent:active,
-#isleIsland.isle-system .isle-card-run:active,
-#isleIsland.isle-system .isle-pill-decision:active,
-#isleIsland.isle-system .isle-cal-primary:active { background-color: #2a76d3; }
 #isleIsland.isle-system .isle-voice-send.isle-voice-send-mic { color: #ffffff; background-color: rgba(255, 255, 255, 0.14); }
 #isleIsland.isle-system .isle-voice-send.isle-voice-send-mic:hover { background-color: rgba(255, 255, 255, 0.24); }
-#isleIsland.isle-system .isle-card-run .isle-card-key { color: rgba(255, 255, 255, 0.75); }
-#isleIsland.isle-system .isle-entry,
-#isleIsland.isle-system .isle-stepper-entry { caret-color: #3584e4; selection-background-color: #3584e4; }
 
 /* GNOME 47+: use system -st-accent-color for calendar primary & accounts too. */
 #isleIsland.isle-system.isle-accent-system .isle-cal-primary { color: -st-accent-fg-color; background-color: -st-accent-color; }

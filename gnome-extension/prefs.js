@@ -5,6 +5,7 @@ import Adw from 'gi://Adw';
 import Gdk from 'gi://Gdk';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
+import GObject from 'gi://GObject';
 import Gtk from 'gi://Gtk';
 import Pango from 'gi://Pango';
 import PangoCairo from 'gi://PangoCairo';
@@ -52,14 +53,21 @@ export default class IslePreferences extends ExtensionPreferences {
         const buildPages = () => {
             const current = window.visible_page_name;
             clearPages();
-            // Collect `close-request` handlers registered by the pages so they also run when a language switch rebuilds them.
+            // Collect `close-request` and `settings.connect` handlers registered by the pages so they also run when a language switch rebuilds them.
             const origConnect = window.connect.bind(window);
+            const origSettingsConnect = settings.connect.bind(settings);
+            const pageSignalIds = new Set();
             window.connect = (signal, handler) => {
                 if (signal === 'close-request') {
                     pageCleanups.push(handler);
                     return 0;
                 }
                 return origConnect(signal, handler);
+            };
+            settings.connect = (...args) => {
+                const id = origSettingsConnect(...args);
+                pageSignalIds.add(id);
+                return id;
             };
             try {
                 const island = this._islandPage(settings, window);
@@ -76,6 +84,14 @@ export default class IslePreferences extends ExtensionPreferences {
                 pages = [island, pagesTab, alerts, voice, usage, about];
             } finally {
                 delete window.connect;
+                delete settings.connect;
+                pageCleanups.push(() => {
+                    for (const id of pageSignalIds) {
+                        if (GObject.signal_handler_is_connected(settings, id))
+                            settings.disconnect(id);
+                    }
+                    pageSignalIds.clear();
+                });
             }
             for (const page of pages)
                 window.add(page);
@@ -607,7 +623,7 @@ export default class IslePreferences extends ExtensionPreferences {
             ['show', _('Show')],
             ['hide', _('Hide')],
         ]));
-        clock.add(meridiemRow(settings));
+        clock.add(meridiemRow(settings, window));
         clock.add(switchRow(settings, 'island-clock', _('Clock in the island'),
             _('Turn off for an empty island; the open island still shows the time')));
         const date = switchRow(settings, 'clock-date', _('Show the date'), _('The day beside the time on the closed island, as “Fri 6”'));
@@ -1134,7 +1150,7 @@ function setPageShortcut(settings, page, accelerator) {
     }
     const taken = accelerator && shortcutTakenBy(accelerator, settings, key);
     if (taken)
-        return taken;
+        return _('{shortcut} is already {taken}', {shortcut: Gtk.accelerator_get_label(...parsedAccelerator(accelerator)), taken});
     settings.set_strv(key, accelerator ? [accelerator] : []);
     // Another shortcut takes Super+V's place on this page: Super+V opens nothing until given again. Taking its own
     // off leaves Super+V where it is.
@@ -1495,12 +1511,22 @@ function worldClocksGroup(settings, window) {
 }
 
 /** Show AM/PM, there only while the clock is 12-hour: Isle's choice, or GNOME's with As GNOME. */
-function meridiemRow(settings) {
+function meridiemRow(settings, window) {
     const row = switchRow(settings, 'clock-meridiem', _('Show AM/PM'), _('Beside the 12-hour clock in the island and the top bar'));
     const gnome = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
     const sync = () => (row.visible = useTwelveHour(settings, gnome));
     const changed = [[settings, settings.connect('changed::clock-format', sync)], [gnome, gnome.connect('changed::clock-format', sync)]];
-    row.connect('destroy', () => changed.forEach(([source, id]) => source.disconnect(id)));
+    const disconnectAll = () => {
+        changed.forEach(([source, id]) => {
+            if (GObject.signal_handler_is_connected(source, id))
+                source.disconnect(id);
+        });
+    };
+    window?.connect('close-request', () => {
+        disconnectAll();
+        return false;
+    });
+    row.connect('destroy', disconnectAll);
     sync();
     return row;
 }

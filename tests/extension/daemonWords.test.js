@@ -62,6 +62,8 @@ test('a text is found with its blanks, the most particular first, and only isled
         assert.equal(asked.at(-1), 'Searching {place} for “{term}”…');
         words('Searching the web for “weather”…');
         assert.equal(asked.at(-1), 'Searching the web for “{query}”…');
+        assert.equal(words('Searching the web for “first\nsecond”…'), '[Searching the web for “first\nsecond”…]');
+        assert.equal(asked.at(-1), 'Searching the web for “{query}”…');
         words('Searching your files…');
         assert.equal(asked.at(-1), 'Searching your files…');
         words('Reading the system log…');

@@ -18,7 +18,7 @@ import * as Playback from './playback.js';
 import * as Theme from './theme.js';
 import {watchClock} from './wallClock.js';
 import {leftOf} from './timerRules.js';
-import {Art, Bars, PrivacyDots, RecordingDot, Ring, icon, restsAt} from './widgets.js';
+import {Art, Bars, PrivacyDots, RecordingDot, Ring, icon, restsAt, syncIcon} from './widgets.js';
 
 /** Sizes hanging below the top bar, and inside it with smaller text, in CSS pixels. `clock` is the island with
  * nothing beside the clock, and the least it gets beside an activity. */
@@ -804,6 +804,7 @@ export const CompactView = GObject.registerClass({
         }
         if (!sign)
             return;
+        syncIcon(sign);
         sign.get_parent()?.remove_child(sign);
         capsule.add_child(sign);
         if (!this.mapped || !St.Settings.get().enable_animations)
@@ -814,6 +815,8 @@ export const CompactView = GObject.registerClass({
     }
 
     _swap(side, sign) {
+        if (sign)
+            syncIcon(sign);
         side.child = sign;
         if (!sign || !this.mapped || !St.Settings.get().enable_animations)
             return;

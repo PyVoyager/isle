@@ -790,7 +790,7 @@ class BatteryPill extends St.DrawingArea {
         const g = batteryGeometry(this._width, this._height, this._percent);
         const state = batteryState(this._percent, this._charging);
         const color = light
-            ? {charging: [0.18, 0.72, 0.34, 1], low: [0.88, 0.22, 0.18, 1], normal: [0.14, 0.14, 0.16, 0.88]}[state]
+            ? {charging: [0.11, 0.50, 0.23, 1], low: [0.80, 0.18, 0.15, 1], normal: [0.14, 0.14, 0.16, 0.88]}[state]
             : BATTERY_COLORS[state];
         const outline = light ? [0, 0, 0, 0.35] : BATTERY_OUTLINE;
 

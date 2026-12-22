@@ -124,8 +124,10 @@ export function pickContrastFg(bg, preferred = null) {
     if (Array.isArray(preferred) && preferred.length >= 3 && contrastRatio(bg, preferred) >= 4.5)
         return preferred.slice(0, 3);
     // Keep white ink on standard medium-saturated accents (e.g. Adwaita blue, Yaru orange), switching to dark ink on
-    // bright/pastel accents (e.g. Catppuccin Mauve) where white contrast drops below 3:1.
-    return luminance(bg) > 0.34 && contrastRatio(bg, DARK_CONTRAST_INK) > contrastRatio(bg, SYSTEM_INK_DARK)
+    // lighter accents (including mid-bright greys and pastels) where white contrast drops below 3:1.
+    const whiteContrast = contrastRatio(bg, SYSTEM_INK_DARK);
+    const darkContrast = contrastRatio(bg, DARK_CONTRAST_INK);
+    return whiteContrast < 3 && darkContrast > whiteContrast
         ? DARK_CONTRAST_INK : SYSTEM_INK_DARK;
 }
 
@@ -223,9 +225,14 @@ export function resolveSystemPalette({colorScheme = 'prefer-dark', gtkTheme = ''
         ? probed.surface.slice(0, 3)
         : (light ? SYSTEM_LIGHT.solid : SYSTEM_DARK.solid);
 
+    const preferredFallback = light ? SYSTEM_INK_LIGHT : SYSTEM_INK_DARK;
+    const fallbackFg = contrastRatio(surface, preferredFallback) >= 4.5
+        ? preferredFallback
+        : [SYSTEM_INK_LIGHT, SYSTEM_INK_DARK, [0, 0, 0]].reduce((best, candidate) =>
+            contrastRatio(surface, candidate) > contrastRatio(surface, best) ? candidate : best);
     const fg = useShellSurface && Array.isArray(probed?.fg) && probed.fg.length >= 3 && contrastRatio(surface, probed.fg) >= 4.5
         ? probed.fg.slice(0, 3)
-        : (light ? SYSTEM_INK_LIGHT : SYSTEM_INK_DARK);
+        : fallbackFg;
 
     let border = light ? SYSTEM_LIGHT.edge : SYSTEM_DARK.edge;
     if (useShellSurface && Array.isArray(probed?.border) && probed.border.length >= 4 && probed.border[3] >= 0.08 &&
@@ -239,16 +246,27 @@ export function resolveSystemPalette({colorScheme = 'prefer-dark', gtkTheme = ''
     }
 
     const toOpaque = rgba => rgba.length >= 4 ? blendRgb(surface, rgba.slice(0, 3), rgba[3]) : rgba.slice(0, 3);
+    const safeCardStep = (base, primaryDelta) => {
+        const primary = shiftLightness(base, primaryDelta);
+        if (contrastRatio(primary, fg) >= 4.5)
+            return primary;
+        const opposite = shiftLightness(base, -primaryDelta);
+        if (contrastRatio(opposite, fg) >= 4.5)
+            return opposite;
+        return shiftLightness(base, !isLightColor(fg) ? -Math.abs(primaryDelta) : Math.abs(primaryDelta));
+    };
     const cardCandidate = useShellSurface && Array.isArray(probed?.card) && probed.card.length >= 3 ? toOpaque(probed.card) : null;
-    const card = cardCandidate && isLightColor(cardCandidate) === light && maxChannelDiff(surface, cardCandidate) > 0.015
+    const card = cardCandidate && isLightColor(cardCandidate) === light &&
+        maxChannelDiff(surface, cardCandidate) > 0.015 && contrastRatio(cardCandidate, fg) >= 4.5
         ? cardCandidate
-        : shiftLightness(surface, light ? -0.055 : 0.075);
+        : safeCardStep(surface, light ? -0.055 : 0.075);
 
     const hoverCandidate = useShellSurface && Array.isArray(probed?.cardHover) && probed.cardHover.length >= 3 ? toOpaque(probed.cardHover) : null;
-    const cardHover = hoverCandidate && isLightColor(hoverCandidate) === light && maxChannelDiff(card, hoverCandidate) > 0.015
+    const cardHover = hoverCandidate && isLightColor(hoverCandidate) === light &&
+        maxChannelDiff(card, hoverCandidate) > 0.015 && contrastRatio(hoverCandidate, fg) >= 4.5
         ? hoverCandidate
-        : shiftLightness(card, light ? -0.045 : 0.06);
-    const cardActive = shiftLightness(cardHover, light ? -0.05 : 0.06);
+        : safeCardStep(card, light ? -0.045 : 0.06);
+    const cardActive = safeCardStep(cardHover, light ? -0.05 : 0.06);
 
     const rawAccents = Array.isArray(probed?.accentCandidates)
         ? probed.accentCandidates
@@ -385,6 +403,8 @@ ${P} .isle-chat-image,
 ${P} .isle-chat-command-text,
 ${P} .isle-voice-attachment,
 ${P} .isle-peek-code { background-color: ${cardHex}; }
+${P} .isle-clip,
+${P} .isle-peek-code { color: ${fgHex}; }
 ${P} .isle-home-card:hover,
 ${P} .isle-clip:hover,
 ${P} .isle-notification-row:hover,
@@ -595,6 +615,9 @@ ${P} .isle-cal-primary {
   color: ${accentFgHex};
   background-color: ${accentHex};
 }
+${P} .isle-pill-accent:focus,
+${P} .isle-card-run:focus,
+${P} .isle-pill-decision:focus { color: ${accentFgHex}; background-color: ${accentHex}; }
 ${P} .isle-pill-accent:hover,
 ${P} .isle-card-run:hover,
 ${P} .isle-pill-decision:hover,
@@ -739,10 +762,11 @@ export function edge() {
 export function semantic(rgb) {
     if (translucent())
         return rgb.map(c => c + (1 - c) * 0.25);
-    if (isLight()) {
+    if (isSystem()) {
         if (isLightColor(rgb) && Math.max(...rgb) - Math.min(...rgb) < 0.08)
             return ink();
-        return rgb.map(c => c * 0.78);
+        if (isLight())
+            return rgb.map(c => c * 0.78);
     }
     return rgb;
 }

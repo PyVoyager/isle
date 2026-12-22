@@ -1601,8 +1601,12 @@ const ACTIONS = {
     lock: (_action, {closeThen}) => closeThen(() => Main.screenShield?.lock(true)),
     // Closed first, so the keys go back to the window the user asked from.
     write: ({text}, {closeThen, target, writer}) => {
-        if (typeof text === 'string' && text)
-            closeThen(() => writer.write(text, target));
+        if (typeof text === 'string' && text) {
+            closeThen(live => {
+                const activeWriter = live?.writer ?? writer;
+                activeWriter?.write(text, target);
+            });
+        }
     },
 };
 
@@ -2032,9 +2036,12 @@ export async function runActions(actions, isle) {
         // Isle turned off meanwhile: nothing more runs.
         if (generation !== started)
             break;
+        const ctx = typeof isle === 'function' ? await isle() : isle;
+        if (!ctx || generation !== started)
+            break;
         let outcome;
         try {
-            outcome = ACTIONS[action.type] ? await ACTIONS[action.type](action, isle) : failed('unknown action');
+            outcome = ACTIONS[action.type] ? await ACTIONS[action.type](action, ctx) : failed('unknown action');
         } catch (e) {
             console.warn(`Isle: voice action ${action.type} failed: ${e.message}`);
             outcome = failed(e.message);

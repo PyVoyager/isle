@@ -10,7 +10,7 @@ import {dirname, resolve} from 'node:path';
 import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 
-import {_, fill, ngettext, pgettext, setTranslations} from '../../gnome-extension/src/i18n.js';
+import {_, fill, ngettext, parseMo, pgettext, setLanguage, setTranslations} from '../../gnome-extension/src/i18n.js';
 
 const po = resolve(dirname(fileURLToPath(import.meta.url)), '../../po');
 /** How many plural forms each language has, as its Plural-Forms header must say. */
@@ -83,6 +83,101 @@ test('with translations, the domain is asked, and an empty text never is', () =>
         assert.equal(pgettext('glass', 'Clear'), '«glass|Clear»');
     } finally {
         setTranslations(null);
+    }
+});
+
+/** Builds a GNU gettext .mo binary in either little- or big-endian byte order for `pairs` of [orig, trans]. */
+function buildMo(pairs, littleEndian = true) {
+    const encoder = new TextEncoder();
+    const encoded = pairs.map(([orig, trans]) => [encoder.encode(orig), encoder.encode(trans)]);
+    const count = encoded.length;
+    const origTableOffset = 28;
+    const transTableOffset = origTableOffset + count * 8;
+    let cursor = transTableOffset + count * 8;
+    const origMeta = [];
+    for (const [orig] of encoded) {
+        origMeta.push([orig.length, cursor]);
+        cursor += orig.length + 1;
+    }
+    const transMeta = [];
+    for (const [, trans] of encoded) {
+        transMeta.push([trans.length, cursor]);
+        cursor += trans.length + 1;
+    }
+    const buffer = new ArrayBuffer(cursor);
+    const view = new DataView(buffer);
+    const bytes = new Uint8Array(buffer);
+    view.setUint32(0, 0x950412de, littleEndian);
+    view.setUint32(4, 0, littleEndian);
+    view.setUint32(8, count, littleEndian);
+    view.setUint32(12, origTableOffset, littleEndian);
+    view.setUint32(16, transTableOffset, littleEndian);
+    view.setUint32(20, 0, littleEndian);
+    view.setUint32(24, 0, littleEndian);
+    for (let i = 0; i < count; i++) {
+        view.setUint32(origTableOffset + i * 8, origMeta[i][0], littleEndian);
+        view.setUint32(origTableOffset + i * 8 + 4, origMeta[i][1], littleEndian);
+        view.setUint32(transTableOffset + i * 8, transMeta[i][0], littleEndian);
+        view.setUint32(transTableOffset + i * 8 + 4, transMeta[i][1], littleEndian);
+        bytes.set(encoded[i][0], origMeta[i][1]);
+        bytes.set(encoded[i][1], transMeta[i][1]);
+    }
+    return bytes;
+}
+
+test('setLanguage, loadCatalog, parseMo and pluralIndex handle ru, en and system modes for both endiannesses', () => {
+    assert.equal(parseMo(new Uint8Array(10)).size, 0);
+    assert.equal(parseMo(new Uint8Array(28)).size, 0);
+
+    const pairs = [
+        ['Opening {app}…', 'Открытие {app}…'],
+        ['glass\u0004Clear', 'Прозрачное'],
+        ['{count} file\u0000{count} files', '{count} файл\u0000{count} файла\u0000{count} файлов'],
+    ];
+
+    for (const littleEndian of [true, false]) {
+        const moBytes = buildMo(pairs, littleEndian);
+        const parsed = parseMo(moBytes);
+        assert.deepEqual(parsed.get('Opening {app}…'), ['Открытие {app}…']);
+        assert.deepEqual(parsed.get('glass\u0004Clear'), ['Прозрачное']);
+        assert.deepEqual(parsed.get('{count} file'), ['{count} файл', '{count} файла', '{count} файлов']);
+
+        const systemExt = {
+            path: '/fake/ext',
+            gettext: text => `sys:${text}`,
+            ngettext: (one, many, count) => `sys:${count === 1 ? one : many}`,
+            pgettext: (context, text) => `sys:${context}|${text}`,
+        };
+        const readPaths = [];
+        setTranslations(systemExt, path => {
+            readPaths.push(path);
+            return moBytes;
+        });
+        try {
+            setLanguage('ru');
+            assert.equal(_('Opening {app}…', {app: 'Files'}), 'Открытие Files…');
+            assert.equal(pgettext('glass', 'Clear'), 'Прозрачное');
+            assert.equal(ngettext('{count} file', '{count} files', 1), '1 файл');
+            assert.equal(ngettext('{count} file', '{count} files', 2), '2 файла');
+            assert.equal(ngettext('{count} file', '{count} files', 5), '5 файлов');
+            assert.equal(ngettext('{count} file', '{count} files', 11), '11 файлов');
+            assert.equal(ngettext('{count} file', '{count} files', 21), '21 файл');
+            assert.deepEqual(readPaths, ['/fake/ext/locale/ru/LC_MESSAGES/isle.mo']);
+
+            setLanguage('en');
+            assert.equal(_('Opening {app}…', {app: 'Files'}), 'Opening Files…');
+            assert.equal(pgettext('glass', 'Clear'), 'Clear');
+            assert.equal(ngettext('{count} file', '{count} files', 1), '1 file');
+            assert.equal(ngettext('{count} file', '{count} files', 2), '2 files');
+
+            setLanguage('system');
+            assert.equal(_('Opening {app}…', {app: 'Files'}), 'sys:Opening Files…');
+            assert.equal(pgettext('glass', 'Clear'), 'sys:glass|Clear');
+            assert.equal(ngettext('{count} file', '{count} files', 2), 'sys:2 files');
+        } finally {
+            setLanguage('system');
+            setTranslations(null);
+        }
     }
 });
 

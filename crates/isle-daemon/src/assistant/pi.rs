@@ -201,7 +201,10 @@ async fn read_turn<R: AsyncRead + Unpin>(
                     *conversation = Some(id.to_owned());
                 }
             }
-            Some("message_start") if event["message"]["role"] == "assistant" => written.clear(),
+            Some("message_start") if event["message"]["role"] == "assistant" => {
+                written.clear();
+                shown = super::answer::Draft::default();
+            }
             Some("message_update") => {
                 let delta = &event["assistantMessageEvent"];
                 if delta["type"] == "text_delta" {
@@ -524,6 +527,28 @@ mod tests {
         ])
         .await;
         assert_eq!(retried.unwrap().say, "Recovered.");
+    }
+
+    #[tokio::test]
+    async fn retry_resets_draft_after_long_first_attempt() {
+        let long_first = format!(
+            r#"{{"say":"{}"}}"#,
+            "a".repeat(super::super::answer::SHOWN + 40)
+        );
+        let retry_text = r#"{"say":"Recovered draft"}"#;
+        let (_, answer, drafts) = read(&[
+            serde_json::json!({"type": "message_start", "message": {"role": "assistant", "content": []}}),
+            serde_json::json!({"type": "message_update", "assistantMessageEvent": {"type": "text_delta", "delta": long_first}}),
+            serde_json::json!({"type": "message_end", "message": assistant(serde_json::json!([]), "error", Some("rate limit"))}),
+            serde_json::json!({"type": "agent_end", "messages": []}),
+            serde_json::json!({"type": "message_start", "message": {"role": "assistant", "content": []}}),
+            serde_json::json!({"type": "message_update", "assistantMessageEvent": {"type": "text_delta", "delta": retry_text}}),
+            serde_json::json!({"type": "message_end", "message": assistant(serde_json::json!([{"type": "text", "text": retry_text}]), "stop", None)}),
+            serde_json::json!({"type": "agent_end", "messages": []}),
+        ])
+        .await;
+        assert_eq!(answer.unwrap().say, "Recovered draft");
+        assert_eq!(drafts.last().map(String::as_str), Some("Recovered draft"));
     }
 
     #[test]

@@ -268,6 +268,7 @@ export class Daemon extends Signals.EventEmitter {
             // Whatever it was doing for the voice assistant is lost with it; not when it first starts.
             if (name === 'assistant') {
                 let owner = this._initialAssistantOwner ?? proxy.g_name_owner;
+                this._initialAssistantOwner = null;
                 if (owner && owner !== proxy.g_name_owner)
                     this.emit('assistant-lost');
                 owner = proxy.g_name_owner;
@@ -379,6 +380,13 @@ export class Daemon extends Signals.EventEmitter {
     /** Current D-Bus owner of interface `name`, or null until its proxy connects to a running isled. */
     owner(name) {
         return this._proxies[name]?.g_name_owner ?? null;
+    }
+
+    /** Last known assistant D-Bus owner for live-reload handoff, preserving the handed-off owner until the proxy connects. */
+    handoffAssistantOwner() {
+        return 'assistant' in this._proxies
+            ? (this._proxies.assistant?.g_name_owner ?? null)
+            : this._initialAssistantOwner;
     }
 
     /** Calls `method` on interface `name`. Failures are logged, not thrown, as callers can rarely do better. */

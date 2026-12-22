@@ -149,7 +149,7 @@ function learn() {
             }
             const parts = template.split(/\{\w+\}/).map(part => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
             const source = parts.map((part, i) => i === 0 ? part : (BLANKS[names[i - 1]] ?? '(.+?)') + part).join('');
-            patterns.push({pattern: new RegExp(`^${source}$`, 'u'), names, entry});
+            patterns.push({pattern: new RegExp(`^${source}$`, 'su'), names, entry});
         }
     }
     return {exact, patterns};

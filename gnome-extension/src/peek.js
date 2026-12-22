@@ -624,7 +624,9 @@ export const PeekView = GObject.registerClass({
             else
                 this._bot.badge = alert.bot.glyph ? {color: rgb, glyph: alert.bot.glyph} : null;
         } else if (alert.ring !== undefined && alert.ring !== null) {
+            const gicon = alert.gicon ? ownIcon(alert.gicon) : icon(alert.icon ?? 'dialog-information-symbolic');
             this._ring.color = rgb;
+            this._ringIcon.gicon = gicon;
             this._ringIcon.style = `color: ${color};`;
             this._ringBadge.style = badgeStyle(rgb, greyBadge);
         } else if (alert.volume) {
@@ -632,6 +634,7 @@ export const PeekView = GObject.registerClass({
         } else if (alert.art === undefined) {
             const gicon = alert.gicon ? ownIcon(alert.gicon) : icon(alert.icon ?? 'dialog-information-symbolic');
             const appIcon = alert.appIcon && !isSymbolic(gicon);
+            this._icon.gicon = gicon;
             this._icon.style = appIcon ? null : `color: ${color};`;
         }
         if (alert.level !== undefined && alert.level !== null)

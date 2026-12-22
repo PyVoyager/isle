@@ -5,13 +5,17 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 
 import {
+    attachController,
     attachResultsTarget,
     closeResultsTarget,
     createResultsTarget,
     deliverResults,
+    detachController,
     detachResultsTarget,
     flushResults,
+    markControllerReady,
     resetResultsTarget,
+    waitActiveController,
 } from '../../gnome-extension/src/resultsTarget.js';
 
 function mockDaemon(initialOwner = ':1.10') {
@@ -180,4 +184,54 @@ test('closeResultsTarget drops queued items and blocks further attach, deliver, 
     assert.equal(daemon.calls.length, 0);
     assert.equal(nextDaemon.calls.length, 0);
     assert.deepEqual(target.pending, []);
+});
+
+test('waitActiveController resolves immediately when ready, waits across live reload, and resolves null when closed', async () => {
+    const oldDaemon = mockDaemon(':1.70');
+    const newDaemon = mockDaemon(':1.70');
+    const target = createResultsTarget(oldDaemon);
+    const oldController = {id: 'old'};
+    const newController = {id: 'new'};
+
+    attachController(target, oldController);
+    markControllerReady(target, oldController);
+    assert.equal(await waitActiveController(target), oldController);
+
+    detachController(target, oldController);
+    const pending = waitActiveController(target);
+
+    attachController(target, newController);
+    // Not ready until markControllerReady is called.
+    let settled = false;
+    pending.then(() => { settled = true; });
+    await Promise.resolve();
+    assert.equal(settled, false);
+
+    attachResultsTarget(target, newDaemon);
+    markControllerReady(target, newController);
+    assert.equal(await pending, newController);
+
+    detachController(target, newController);
+    const closing = waitActiveController(target);
+    closeResultsTarget(target);
+    assert.equal(await closing, null);
+    assert.equal(await waitActiveController(target), null);
+});
+
+test('resetResultsTarget resolves pending generation-scoped waiters with null and rejects stale generation checks', async () => {
+    const daemon = mockDaemon(':1.80');
+    const target = createResultsTarget(daemon);
+    const controller = {id: 'c1'};
+    const gen = target.generation;
+
+    // Waiter queued across a reload, then isled restarts before controller becomes ready.
+    const staleWaiter = waitActiveController(target, gen);
+    resetResultsTarget(target);
+    assert.equal(await staleWaiter, null);
+
+    // Even once a controller is ready, an older generation must not run.
+    attachController(target, controller);
+    markControllerReady(target, controller);
+    assert.equal(await waitActiveController(target, gen), null);
+    assert.equal(await waitActiveController(target, target.generation), controller);
 });
