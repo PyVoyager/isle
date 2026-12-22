@@ -61,9 +61,9 @@ const SONG_IN_MS = 320;
 const PAUSED_OPACITY = 110;
 /** How often the timer's ring is redrawn; it moves too slowly to need more. */
 const RING_REFRESH_S = 5;
-/** The focus timer's colour: white while focusing, green on a break. */
+/** The focus timer's colour: foreground ink while focusing, green on a break. */
 export function timerColor(phase) {
-    return phase === 'focus' || phase === 'idle' ? Palette.WHITE : Palette.GREEN;
+    return phase === 'focus' || phase === 'idle' ? Theme.ink() : Theme.semantic(Palette.GREEN);
 }
 
 /** Text is measured laid out this many times as large: its type's hinting then rounds nothing that shows. */
@@ -728,14 +728,11 @@ export const CompactView = GObject.registerClass({
         this._syncBars();
 
         if (timerActive) {
-            const color = Theme.semantic(timerColor(pomodoro.phase));
-            this._ring.color = this._secondRing.color = this._thirdRing.color = color;
-            // Set only when it changes: a style set again restyles the label.
-            const style = `color: rgb(${color.map(c => Math.round(c * 255)).join(', ')});`;
-            if (this._countdown.style !== style)
-                this._countdown.style = style;
+            this._timerPhase = pomodoro.phase;
+            this._applyTimerColor();
             this._refreshRing();
         } else {
+            this._timerPhase = null;
             this._cancel('ring');
         }
         const art = primary === 'music' ? this._art : third === 'music' && tertiary ? this._thirdArt : this._secondArt;
@@ -840,6 +837,16 @@ export const CompactView = GObject.registerClass({
                 other.ease({opacity: 0, duration: 150, onComplete: () => other.hide()});
             }
         }
+    }
+
+    _applyTimerColor() {
+        if (!this._timerPhase)
+            return;
+        const color = timerColor(this._timerPhase);
+        this._ring.color = this._secondRing.color = this._thirdRing.color = color;
+        const style = `color: rgb(${color.map(c => Math.round(c * 255)).join(', ')});`;
+        if (this._countdown.style !== style)
+            this._countdown.style = style;
     }
 
     /** The timer's ring, redrawn every few seconds while it shows; its words (for a screen reader) the time left. */

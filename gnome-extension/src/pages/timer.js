@@ -468,6 +468,12 @@ class TimerPage extends Page {
         this._ring.resize(Math.round(RING_SIZE * height / PAGE_HEIGHT / 2) * 2);
     }
 
+    /** Re-applies timer ring colour when the theme changes. */
+    syncTheme() {
+        if (this._ring)
+            this._ring.color = timerColor(this._phaseNow ?? 'idle');
+    }
+
     /** The time may be stale after a while off screen. */
     onActivate() {
         this._update();

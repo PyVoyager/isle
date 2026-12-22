@@ -23,6 +23,12 @@ import {loudestOf, waveLevel} from './cavaCore.js';
 let iconDir = null;
 /** Icons by name, made once: a GIcon never changes, and looking for the file is a disk access. */
 const icons = new Map();
+/** Tinted monochrome icons by `${hex}:${name}` for system/light themes. */
+const tintedIcons = new Map();
+/** Cached SVG monochrome check and text by bundled icon name. */
+const monoSvgCache = new Map();
+/** Maps returned bundled FileIcons back to their icon name for live theme refresh. */
+const giconToName = new WeakMap();
 /** The desktop's icon theme, asked by `isSymbolic` (made when first needed). */
 let iconTheme = null;
 
@@ -30,6 +36,72 @@ let iconTheme = null;
 export function setIconDir(dir) {
     iconDir = dir;
     icons.clear();
+    tintedIcons.clear();
+    monoSvgCache.clear();
+}
+
+const WHITE_INK_ATTR = /^(?:#fff|#ffffff|#f1ecec)$/i;
+
+/** Whether a bundled non-symbolic SVG uses only white/off-white strokes/fills so it can be recoloured for ink/accentInk. */
+function isMonoWhiteSvg(svgText) {
+    const attrs = [...svgText.matchAll(/\b(?:fill|stroke)=["']([^"']+)["']/gi)].map(m => m[1].trim());
+    if (attrs.length === 0)
+        return false;
+    let hasWhite = false;
+    for (const val of attrs) {
+        if (val.toLowerCase() === 'none')
+            continue;
+        if (WHITE_INK_ATTR.test(val)) {
+            hasWhite = true;
+            continue;
+        }
+        return false;
+    }
+    return hasWhite;
+}
+
+function readMonoWhiteSvg(name, file) {
+    if (!monoSvgCache.has(name)) {
+        let svg = null;
+        if (!name.endsWith('-symbolic')) {
+            try {
+                const [ok, bytes] = file.load_contents(null);
+                if (ok) {
+                    const text = new TextDecoder().decode(bytes);
+                    if (isMonoWhiteSvg(text))
+                        svg = text;
+                }
+            } catch {
+                // Ignore read errors; treat as non-monochrome.
+            }
+        }
+        monoSvgCache.set(name, svg);
+    }
+    return monoSvgCache.get(name);
+}
+
+function tintedIcon(name, file, hex) {
+    const cacheKey = `${hex}:${name}`;
+    if (tintedIcons.has(cacheKey))
+        return tintedIcons.get(cacheKey);
+    const svg = readMonoWhiteSvg(name, file);
+    if (!svg) {
+        tintedIcons.set(cacheKey, null);
+        return null;
+    }
+    try {
+        const dirPath = GLib.build_filenamev([GLib.get_user_cache_dir(), 'isle', 'icons-tint', hex.slice(1)]);
+        GLib.mkdir_with_parents(dirPath, 0o700);
+        const cached = Gio.File.new_for_path(GLib.build_filenamev([dirPath, `${name}.svg`]));
+        const recolored = svg.replace(/(#ffffff|#fff|#f1ecec)/gi, hex);
+        cached.replace_contents(new TextEncoder().encode(recolored), null, false, Gio.FileCreateFlags.REPLACE_DESTINATION, null);
+        const gicon = new Gio.FileIcon({file: cached});
+        giconToName.set(gicon, name);
+        tintedIcons.set(cacheKey, gicon);
+        return gicon;
+    } catch {
+        return null;
+    }
 }
 
 /** GNOME's icons that Isle draws itself (icons/), in one rounded, even-weight style; a name or the start of one. */
@@ -107,13 +179,59 @@ export function ownIcon(gicon) {
 
 // A `Gio.Icon` for `name`: a bundled one (in `icons/`) if it exists, else a themed icon. A bundled
 // `-symbolic` one has fills only: GNOME fills every shape, turning outlines into blobs.
-export function icon(name) {
+export function icon(name, {onAccent = false, onDark = false} = {}) {
     name = ownName(name) ?? name;
     if (!icons.has(name)) {
         const file = iconDir?.get_child(`${name}.svg`);
-        icons.set(name, file?.query_exists(null) ? new Gio.FileIcon({file}) : new Gio.ThemedIcon({name}));
+        const gicon = file?.query_exists(null) ? new Gio.FileIcon({file}) : new Gio.ThemedIcon({name});
+        if (gicon instanceof Gio.FileIcon)
+            giconToName.set(gicon, name);
+        icons.set(name, gicon);
     }
-    return icons.get(name);
+    const base = icons.get(name);
+    const hex = onDark ? '#ffffff' : Theme.rgbHex(onAccent ? Theme.accentInk() : Theme.ink());
+    if (hex !== '#ffffff' && base instanceof Gio.FileIcon) {
+        const tinted = tintedIcon(name, base.get_file(), hex);
+        if (tinted)
+            return tinted;
+    }
+    return base;
+}
+
+/** Whether `actor` sits inside an active accent toggle whose icon takes `Theme.accentInk()`. */
+export function iconOnAccent(actor) {
+    const parent = actor?.get_parent?.();
+    if (!parent)
+        return false;
+    const checked = Boolean(parent.checked || parent.has_style_pseudo_class?.('checked'));
+    if (!checked)
+        return false;
+    return Boolean(parent.has_style_class_name?.('isle-dnd-toggle') ||
+        parent.has_style_class_name?.('isle-cal-world-toggle'));
+}
+
+/** Whether `actor` sits over a dark scrim (album cover or image clip header) whose icon stays white. */
+export function iconOnDark(actor) {
+    let cur = actor?.get_parent?.();
+    for (let depth = 0; cur && depth < 4; depth++) {
+        if ((cur.has_style_class_name?.('isle-clip-header') && cur.get_parent?.()?.has_style_class_name?.('isle-clip-image')) ||
+            (cur.has_style_class_name?.('isle-home-music') && cur.has_style_class_name?.('cover')))
+            return true;
+        cur = cur.get_parent?.();
+    }
+    return false;
+}
+
+/** Re-syncs a bundled monochrome icon on `actor` for the current theme. */
+export function syncIcon(actor) {
+    if (!(actor instanceof St.Icon))
+        return;
+    const name = giconToName.get(actor.gicon);
+    if (!name)
+        return;
+    const wanted = icon(name, {onAccent: iconOnAccent(actor), onDark: iconOnDark(actor)});
+    if (actor.gicon !== wanted)
+        actor.gicon = wanted;
 }
 
 /** A label centred vertically in its row. */
@@ -414,7 +532,7 @@ export function setEnabled(button, enabled) {
     button._isleDisabled = !enabled;
     button.reactive = enabled;
     button.can_focus = enabled;
-    const opacity = enabled ? 255 : Theme.translucent() ? DISABLED_OPACITY_SEE_THROUGH : DISABLED_OPACITY;
+    const opacity = enabled ? 255 : (Theme.translucent() || Theme.isLight()) ? DISABLED_OPACITY_SEE_THROUGH : DISABLED_OPACITY;
     if (!restsAt(button, 'opacity', opacity))
         button.ease({opacity, duration: 150});
 }
@@ -426,7 +544,7 @@ export function restsAt(actor, property, value) {
 
 /** Sets an icon button's icon. */
 export function setButtonIcon(button, iconName) {
-    button.child.gicon = icon(iconName);
+    button.child.gicon = icon(iconName, {onAccent: iconOnAccent(button.child), onDark: iconOnDark(button.child)});
 }
 
 /** Any wheel or touchpad direction moves `scroll`'s row sideways while it overflows; for its 'scroll-event'. */
@@ -604,8 +722,8 @@ export const Ring = GObject.registerClass({
         cr.setLineWidth(lineWidth);
         cr.setLineCap(1); // round
 
-        // A track half as bright again on glass, which is lighter than black.
-        cr.setSourceRGBA(r, g, b, this._trackOpacity * (Theme.translucent() ? 1.5 : 1));
+        // A track half as bright again on glass or light mode, which are softer than black.
+        cr.setSourceRGBA(r, g, b, this._trackOpacity * (Theme.translucent() || Theme.isLight() ? 1.5 : 1));
         cr.arc(width / 2, height / 2, radius, 0, 2 * Math.PI);
         cr.stroke();
 
@@ -668,15 +786,20 @@ class BatteryPill extends St.DrawingArea {
     drawOn(cr, surfaceHeight) {
         // Drawn in CSS px, whatever the display's scale and Text Size.
         cr.scale(surfaceHeight / this._height, surfaceHeight / this._height);
+        const light = Theme.isLight();
         const g = batteryGeometry(this._width, this._height, this._percent);
-        const color = BATTERY_COLORS[batteryState(this._percent, this._charging)];
+        const state = batteryState(this._percent, this._charging);
+        const color = light
+            ? {charging: [0.18, 0.72, 0.34, 1], low: [0.88, 0.22, 0.18, 1], normal: [0.14, 0.14, 0.16, 0.88]}[state]
+            : BATTERY_COLORS[state];
+        const outline = light ? [0, 0, 0, 0.35] : BATTERY_OUTLINE;
 
         if (g.full) {
             cr.setSourceRGBA(...color);
             roundedRect(cr, 0, 0, this._width, this._height, g.radius);
             cr.fill();
         } else {
-            cr.setSourceRGBA(...BATTERY_OUTLINE);
+            cr.setSourceRGBA(...outline);
             cr.setLineWidth(g.line);
             roundedRect(cr, g.line / 2, g.line / 2, this._width - g.line, this._height - g.line, g.radius - g.line / 2);
             cr.stroke();
@@ -693,7 +816,7 @@ class BatteryPill extends St.DrawingArea {
         // The cap, square against the body and round at its end.
         const {cap} = g;
         const round = Math.min(cap.width, cap.height / 2);
-        cr.setSourceRGBA(...(g.full ? color : BATTERY_OUTLINE));
+        cr.setSourceRGBA(...(g.full ? color : outline));
         cr.moveTo(cap.x, cap.y);
         cr.arc(cap.x + cap.width - round, cap.y + round, round, -Math.PI / 2, 0);
         cr.arc(cap.x + cap.width - round, cap.y + cap.height - round, round, 0, Math.PI / 2);
@@ -702,21 +825,21 @@ class BatteryPill extends St.DrawingArea {
         cr.fill();
 
         const glyphs = this._glyphs(cr, g);
-        // The number and bolt in white over the empty part, in the island's own dark over the fill, so they read
+        // The number and bolt in the island's ink over the empty part, and inverted over the fill, so they read
         // at any level and in any colour.
         const edge = g.full ? this._width : g.inner.x + g.fill;
         cr.save();
         cr.rectangle(edge, 0, this._width - edge, this._height);
         cr.clip();
         glyphs();
-        cr.setSourceRGBA(1, 1, 1, 1);
+        cr.setSourceRGBA(...Theme.ink(), 1);
         cr.fill();
         cr.restore();
         cr.save();
         cr.rectangle(0, 0, edge, this._height);
         cr.clip();
         glyphs();
-        cr.setSourceRGBA(...Theme.solid(), 1);
+        cr.setSourceRGBA(...(light ? [1, 1, 1] : Theme.solid()), 1);
         cr.fill();
         cr.restore();
     }
@@ -931,6 +1054,8 @@ class Bars extends St.BoxLayout {
 /** Lets go of the icon theme `isSymbolic` asks, once Isle is turned off. */
 export function releaseIconTheme() {
     iconTheme = null;
+    tintedIcons.clear();
+    monoSvgCache.clear();
 }
 
 /** Whether `gicon` is a one-colour (symbolic) icon rather than an app's. */

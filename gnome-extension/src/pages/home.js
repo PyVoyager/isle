@@ -238,6 +238,12 @@ export const HomePage = GObject.registerClass({
         this._cards.get('focus')?.resize?.(this._rowPageHeight > PAGE_HEIGHT);
     }
 
+    /** Re-applies dynamic card colours when the theme changes. */
+    syncTheme() {
+        for (const card of this._cards.values())
+            card.syncTheme?.();
+    }
+
     /** While the screen is shared or recorded, the cards leave out what notifications say and what was copied, as
      * their pages do. */
     set sharing(sharing) {
@@ -408,7 +414,8 @@ export const HomePage = GObject.registerClass({
         };
         const resize = large => ring.resize(large ? RING.large : RING.standard);
         resize(this._large);
-        return {body, caption: false, update, resize, stop: () => this.cancel('focus')};
+        return {body, caption: false, update, resize, stop: () => this.cancel('focus'),
+            syncTheme: () => (ring.color = timerColor(this.daemon.state.pomodoro?.phase ?? 'idle'))};
     }
 
     _calendarCard(page) {
@@ -627,7 +634,7 @@ export const HomePage = GObject.registerClass({
         };
         // Fresh numbers when looked at, as the Usage page asks (isled asks Claude at most every two minutes).
         const start = () => this.daemon.call('usage', 'Refresh');
-        return {body, update, start};
+        return {body, update, start, syncTheme: () => { rows._shown = null; update(); }};
     }
 
     _systemCard(page) {

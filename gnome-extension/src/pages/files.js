@@ -12,6 +12,7 @@ import St from 'gi://St';
 import {VERTICAL, doubleClickTime, iconSize, onUiScale, px, uiScale} from '../compat.js';
 import {isShelfCopy} from '../downloads.js';
 import {_} from '../i18n.js';
+import * as Theme from '../theme.js';
 import {Lines, Picture, icon, iconButton, label} from '../widgets.js';
 
 /** The shelf holds this many files (as isled enforces). */
@@ -222,8 +223,9 @@ export const FilesView = GObject.registerClass({
         const [line, fill] = from.map((value, i) => value + (to[i] - value) * t);
         const scale = uiScale();
         const zone = dragging || this._items.length === 0;
+        const [r, g, b] = Theme.ink();
         roundedRect(cr, width, height, ZONE_RADIUS * scale, 0.5 * scale);
-        cr.setSourceRGBA(1, 1, 1, zone ? fill : 0);
+        cr.setSourceRGBA(r, g, b, zone ? fill : 0);
         cr.fillPreserve();
         if (zone && t > 0) {
             cr.save();
@@ -239,7 +241,7 @@ export const FilesView = GObject.registerClass({
         if (full && dragging)
             cr.setSourceRGBA(1, 0.36, 0.36, 0.6);
         else
-            cr.setSourceRGBA(1, 1, 1, Math.max(zone ? line : 0, 0.9 * this._landed));
+            cr.setSourceRGBA(r, g, b, Math.max(zone ? line : 0, 0.9 * this._landed));
         strokeDashed(cr, scale);
         cr.$dispose();
     }

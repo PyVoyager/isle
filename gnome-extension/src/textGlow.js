@@ -28,16 +28,16 @@ export function visibleLength(markup) {
 
 /** The colour of character `index` at `strength` (0 white .. 1 the glow's own): `colors` (RGB 0..1) flow along
  * the text, one into the next. */
-export function glowColor(colors, index, strength) {
+export function glowColor(colors, index, strength, base = WHITE) {
     const at = index / TURN * colors.length;
     const from = Math.floor(at);
     const own = mix(colors[from % colors.length], colors[(from + 1) % colors.length], at - from);
-    return hex(mix(WHITE, mix(own, WHITE, LIFT), Math.min(1, Math.max(0, strength))));
+    return hex(mix(base, mix(own, base, LIFT), Math.min(1, Math.max(0, strength))));
 }
 
-/** `markup` with the characters from `head` on in the glow's `colors`: full strength GLOW_BAND past `head`, white
+/** `markup` with the characters from `head` on in the glow's `colors`: full strength GLOW_BAND past `head`, `base`
  * at it. Its own tags stay as they are; the colour is closed before each and opened again after. */
-export function glowMarkup(markup, head, colors) {
+export function glowMarkup(markup, head, colors, base = WHITE) {
     if (!colors?.length)
         return markup;
     let out = '';
@@ -49,7 +49,7 @@ export function glowMarkup(markup, head, colors) {
     };
     eachVisible(markup, (text, index) => {
         const strength = Math.ceil(Math.min(1, (index + 1 - head) / GLOW_BAND) * SHADES) / SHADES;
-        const color = strength > 0 ? glowColor(colors, Math.floor(index / RUN) * RUN, strength) : null;
+        const color = strength > 0 ? glowColor(colors, Math.floor(index / RUN) * RUN, strength, base) : null;
         if (color !== open) {
             close();
             if (color)

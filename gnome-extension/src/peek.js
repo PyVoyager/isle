@@ -69,8 +69,19 @@ const TONE_COLORS = {
 const css = ([r, g, b], alpha = 1) =>
     `rgba(${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)}, ${alpha})`;
 
+const statusStyle = (alert, rgb, color) => {
+    const bg = alert.tone === 'neutral' || !alert.tone ? (Theme.isLight() ? [0, 0, 0] : [1, 1, 1]) : rgb;
+    return `color: ${color}; background-color: ${css(bg, 0.14)};`;
+};
+
 /** The badge behind an icon, lit from the top in the alert's colour; grey when neutral. */
 function badgeStyle(rgb, neutral) {
+    if (Theme.isLight()) {
+        const [top, bottom] = neutral ? [0.10, 0.05] : [0.22, 0.12];
+        const base = neutral ? [0, 0, 0] : rgb;
+        return `background-gradient-direction: vertical; background-gradient-start: ${css(base, top)}; ` +
+            `background-gradient-end: ${css(base, bottom)};`;
+    }
     const [top, bottom] = neutral ? [0.16, 0.08] : [0.34, 0.16];
     const base = neutral ? [1, 1, 1] : rgb;
     return `background-gradient-direction: vertical; background-gradient-start: ${css(base, top)}; ` +
@@ -184,6 +195,7 @@ export const PeekView = GObject.registerClass({
         this._answered.add_child(this._answeredText);
         texts.add_child(this._answered);
         this._answerTimer = 0;
+        this._answeredAllowed = null;
         this._row.add_child(texts);
 
         // Trailing: a value, a level bar or a button.
@@ -387,7 +399,7 @@ export const PeekView = GObject.registerClass({
             this._setChild(this._accessory, this._value);
         } else if (alert.status) {
             this._status.text = alert.status;
-            this._status.style = `color: ${color}; background-color: ${css(alert.tone === 'neutral' || !alert.tone ? [1, 1, 1] : rgb, 0.14)};`;
+            this._status.style = statusStyle(alert, rgb, color);
             this._setChild(this._accessory, this._status);
         } else {
             this._setChild(this._accessory, null);
@@ -461,6 +473,7 @@ export const PeekView = GObject.registerClass({
             return;
         }
         const allowed = action.answer === 'allow';
+        this._answeredAllowed = allowed;
         this._bot.badge = {color: Theme.semantic(allowed ? Palette.GREEN : Palette.RED), glyph: allowed ? 'check' : 'cross'};
         this._bot.form = allowed ? 'success' : 'attentive';
         this._bot.play(allowed ? 'hop' : 'shake');
@@ -483,6 +496,7 @@ export const PeekView = GObject.registerClass({
         if (this._answerTimer)
             GLib.source_remove(this._answerTimer);
         this._answerTimer = 0;
+        this._answeredAllowed = null;
     }
 
     /** Shows the × on the icon, under the pointer, unless the alert has no use for one. */
@@ -594,6 +608,38 @@ export const PeekView = GObject.registerClass({
             bin.child = child;
         // An empty slot takes no room (nor the row's spacing), so the rest stays centred.
         bin.visible = child !== null;
+    }
+
+    /** Re-applies alert badge, ring and icon colours when the theme changes. */
+    syncTheme() {
+        if (!this._shown)
+            return;
+        const alert = this._shown;
+        const rgb = Theme.toneColor(alert.tone, TONE_COLORS);
+        const color = css(rgb);
+        const greyBadge = (alert.tone ?? 'neutral') === 'neutral' || Boolean(alert.plainBadge);
+        if (alert.bot) {
+            if (this._answered.visible && this._answeredAllowed !== null)
+                this._bot.badge = {color: Theme.semantic(this._answeredAllowed ? Palette.GREEN : Palette.RED), glyph: this._answeredAllowed ? 'check' : 'cross'};
+            else
+                this._bot.badge = alert.bot.glyph ? {color: rgb, glyph: alert.bot.glyph} : null;
+        } else if (alert.ring !== undefined && alert.ring !== null) {
+            this._ring.color = rgb;
+            this._ringIcon.style = `color: ${color};`;
+            this._ringBadge.style = badgeStyle(rgb, greyBadge);
+        } else if (alert.volume) {
+            this._volume.style = `color: ${color};`;
+        } else if (alert.art === undefined) {
+            const gicon = alert.gicon ? ownIcon(alert.gicon) : icon(alert.icon ?? 'dialog-information-symbolic');
+            const appIcon = alert.appIcon && !isSymbolic(gicon);
+            this._icon.style = appIcon ? null : `color: ${color};`;
+        }
+        if (alert.level !== undefined && alert.level !== null)
+            this._level.fillColor = color;
+        if (alert.status)
+            this._status.style = statusStyle(alert, rgb, color);
+        if (this._badge.style_class)
+            this._badge.style = badgeStyle(rgb, greyBadge);
     }
 
     /** Frees the pieces no alert is showing right now. */

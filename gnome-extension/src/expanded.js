@@ -341,7 +341,8 @@ export const ExpandedView = GObject.registerClass({
                 y_align: Clutter.ActorAlign.CENTER,
             });
             // Drawn in lines; filled while its page is open (`-fill`, see `_syncTabs`).
-            const entry = {page, tab, icon: tabIcon, name, nameClip, badge, gicons: [icon(iconName), icon(filled)]};
+            const entry = {page, tab, icon: tabIcon, name, nameClip, badge,
+                iconNames: [iconName, filled], gicons: [icon(iconName), icon(filled)]};
             // Its page wherever it is now: the tabs may be put in another order (`order`).
             tab.connect('clicked', () => {
                 this._cancelHoverTab();
@@ -446,6 +447,16 @@ export const ExpandedView = GObject.registerClass({
         });
         // The open tab's name may need more room.
         this._syncWidth();
+    }
+
+    /** Refreshes tab icons and the header timer ring when the theme changes. */
+    syncTheme() {
+        for (const entry of this._tabs ?? []) {
+            entry.gicons = entry.iconNames.map(name => icon(name));
+            entry.icon.gicon = entry.gicons[entry.open ? 1 : 0];
+        }
+        if (this._headerRing)
+            this._headerRing.color = timerColor(this._timerPhase ?? 'idle');
     }
 
     /** Every page stacked in one clipped area, only the open one shown. */
@@ -921,9 +932,12 @@ export const ExpandedView = GObject.registerClass({
         const timerActive = pomodoro && pomodoro.phase !== 'idle';
         this._headerRing.visible = Boolean(timerActive);
         if (timerActive) {
+            this._timerPhase = pomodoro.phase;
             const remaining = pomodoro.running ? Math.max(0, pomodoro.ends_at_ms - Format.nowMs()) : pomodoro.remaining_ms;
             this._headerRing.color = timerColor(pomodoro.phase);
             this._headerRing.progress = 1 - remaining / pomodoro.duration_ms;
+        } else {
+            this._timerPhase = 'idle';
         }
         const playing = Playback.isPlaying(nowPlaying);
         // There for as long as there is a song, dimmed while paused as on the closed island: play and

@@ -454,7 +454,7 @@ export const ClipsView = GObject.registerClass({
         });
         const app = appFor(item.app_id);
         if (item.pinned)
-            header.add_child(new St.Icon({gicon: icon('isle-pin-fill'), icon_size: iconSize(11), style_class: 'isle-clip-pin', y_align: Clutter.ActorAlign.CENTER}));
+            header.add_child(new St.Icon({gicon: icon('isle-pin-fill', {onDark: item.kind === 'image'}), icon_size: iconSize(11), style_class: 'isle-clip-pin', y_align: Clutter.ActorAlign.CENTER}));
         if (app)
             header.add_child(new St.Icon({gicon: app.get_icon(), icon_size: iconSize(13), y_align: Clutter.ActorAlign.CENTER}));
         const age = GLib.DateTime.new_from_unix_local(Math.floor(item.at_ms / 1000));

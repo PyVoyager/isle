@@ -16,7 +16,7 @@ import {VERTICAL, cssLength, iconSize, onUiScale, px, uiScale} from '../compat.j
 import * as Format from '../format.js';
 import {_} from '../i18n.js';
 import {MonthGrid, addDays, busyDays, dayKey, startOfDay} from '../monthGrid.js';
-import {Lines, icon, iconButton, label, setEnabled, wrapLines} from '../widgets.js';
+import {Lines, icon, iconButton, label, setEnabled, syncIcon, wrapLines} from '../widgets.js';
 import * as WorldClocks from '../worldClocks.js';
 import {Page} from './page.js';
 
@@ -500,6 +500,7 @@ export const CalendarPage = GObject.registerClass({
             this._setPicking(false);
         this._showingWorld = showing;
         this._worldButton.checked = showing;
+        syncIcon(this._worldButton.child);
         this._worldButton.child.opacity = showing ? 255 : 150;
         if (showing) {
             this._stopAdding();

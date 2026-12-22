@@ -334,8 +334,22 @@ export class Controller {
         this._writer = new TextWriter(this._clipboard);
     }
 
+    /** Initialises GNOME settings sources needed before the first `_syncTheme()`. */
+    _initSystemThemeSources() {
+        this._desktop ??= new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
+        if (!this._userTheme) {
+            try {
+                const userThemeSchema = Gio.SettingsSchemaSource.get_default()?.lookup('org.gnome.shell.extensions.user-theme', true);
+                this._userTheme = userThemeSchema ? new Gio.Settings({settings_schema: userThemeSchema}) : null;
+            } catch {
+                this._userTheme = null;
+            }
+        }
+    }
+
     /** The island and its closed, alert and voice views; the pages follow a step at a time. */
     _buildViews() {
+        this._initSystemThemeSources();
         this._island = new Island();
         this._syncTheme();
         this._compact = new CompactView(this._daemon, this._settings, this._privacy, this._call);
@@ -704,6 +718,31 @@ export class Controller {
         }));
         for (const key of ['island-theme', 'glass-tint'])
             this._settingsChanged.push(this._settings.connect(`changed::${key}`, () => this._syncTheme()));
+        this._initSystemThemeSources();
+        this._desktopChanged = [];
+        const onSystemTheme = () => {
+            if (this._applyingSystemCss || this._destroying)
+                return;
+            if (this._systemThemeIdle)
+                return;
+            this._systemThemeIdle = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+                this._systemThemeIdle = 0;
+                if (!this._destroying && this._settings?.get_string('island-theme') === 'system')
+                    this._syncTheme();
+                return GLib.SOURCE_REMOVE;
+            });
+        };
+        for (const key of ['color-scheme', 'gtk-theme'])
+            this._desktopChanged.push(this._desktop.connect(`changed::${key}`, onSystemTheme));
+        if (this._desktop.settings_schema.has_key('accent-color'))
+            this._desktopChanged.push(this._desktop.connect('changed::accent-color', onSystemTheme));
+        if (this._userTheme)
+            this._userThemeChanged = this._userTheme.connect('changed::name', onSystemTheme);
+        else
+            this._userThemeChanged = 0;
+        this._shellThemeChanged = St.ThemeContext.get_for_stage(global.stage).connect('changed', onSystemTheme);
+        if (this._settings.get_string('island-theme') === 'system')
+            onSystemTheme();
         // Changed: the clocks on show change at once, the rest as they next draw.
         for (const key of ['clock-format', 'clock-meridiem', 'clock-seconds']) {
             this._settingsChanged.push(this._settings.connect(`changed::${key}`, () => {
@@ -1496,9 +1535,151 @@ export class Controller {
         return this._onBar ? this._topBar.height : HEADER_WITHOUT_BAR * scale;
     }
 
-    /** The island in Isle's black or in glass, the glass with GNOME's accent (see theme.js). */
+    /** Probes the active GNOME Shell theme (Quick Settings, popup menus, toggles, sliders) for live surface, ink,
+     * card and accent colours. */
+    _probeShellTheme() {
+        const toRgba = c => c ? [c.red / 255, c.green / 255, c.blue / 255, c.alpha / 255] : null;
+        const probeChain = (classes, pseudoClass = null) => {
+            const actors = classes.map(cls => new St.Widget({style_class: cls, reactive: false, opacity: 0, width: 0, height: 0}));
+            const root = actors[0];
+            const target = actors[actors.length - 1];
+            for (let i = 0; i < actors.length - 1; i++)
+                actors[i].add_child(actors[i + 1]);
+            if (pseudoClass)
+                target.add_style_pseudo_class(pseudoClass);
+            Main.uiGroup.add_child(root);
+            try {
+                for (const actor of actors)
+                    actor.ensure_style();
+                const node = target.get_theme_node();
+                let bg = toRgba(node.get_background_color());
+                if (!bg || bg[3] < 0.05) {
+                    try {
+                        const [gradientType, start] = node.get_background_gradient();
+                        if (gradientType !== St.GradientType.NONE && start)
+                            bg = toRgba(start);
+                    } catch {
+                        // Ignore gradient lookup failures.
+                    }
+                }
+                const fg = toRgba(node.get_foreground_color());
+                const border = node.get_border_width(St.Side.TOP) > 0
+                    ? toRgba(node.get_border_color(St.Side.TOP))
+                    : null;
+                const lookup = name => {
+                    try {
+                        const [ok, color] = node.lookup_color(name, false);
+                        return ok ? toRgba(color) : null;
+                    } catch {
+                        return null;
+                    }
+                };
+                return {
+                    bg,
+                    fg,
+                    border,
+                    arrowBg: lookup('-arrow-background-color'),
+                    arrowBorder: lookup('-arrow-border-color'),
+                    barActive: lookup('-barlevel-active-background-color'),
+                    sliderActive: lookup('-slider-active-background-color'),
+                };
+            } catch (e) {
+                console.warn(`Isle: shell theme probe failed for "${classes.join(' > ')}": ${e.message}`);
+                return {};
+            } finally {
+                root.destroy();
+            }
+        };
+
+        return Theme.collectShellProbe(probeChain);
+    }
+
+    /** Reads GNOME's colour scheme, shell theme and probed palette for the 'system' theme. */
+    _readSystemTheme() {
+        const colorScheme = this._desktop?.get_string('color-scheme') ?? 'default';
+        const gtkTheme = this._desktop?.get_string('gtk-theme') ?? '';
+        const themeSheet = Main.getThemeStylesheet?.()?.get_path() || '';
+        const userTheme = themeSheet ? (this._userTheme?.get_string('name') || themeSheet) : '';
+        const probed = this._probeShellTheme();
+        return {
+            palette: Theme.resolveSystemPalette({colorScheme, gtkTheme, userTheme, probed}),
+            probedSurface: Boolean(probed?.surface),
+        };
+    }
+
+    /** Loads or unloads the generated `#isleIsland.isle-system.isle-system-palette` stylesheet in St.ThemeContext. */
+    _syncSystemStylesheet(palette) {
+        const theme = St.ThemeContext.get_for_stage(global.stage).get_theme();
+        if (!theme) {
+            this._lastSystemCss = null;
+            this._lastSystemTheme = null;
+            this._systemCssLoaded = false;
+            return;
+        }
+        if (!palette) {
+            if (this._systemCssFile) {
+                this._applyingSystemCss = true;
+                try {
+                    theme.unload_stylesheet(this._systemCssFile);
+                } catch {
+                    // Ignore if already unloaded.
+                } finally {
+                    this._applyingSystemCss = false;
+                }
+            }
+            this._lastSystemCss = null;
+            this._lastSystemTheme = null;
+            this._systemCssLoaded = false;
+            return;
+        }
+        const css = Theme.buildSystemStylesheet(palette);
+        const dirPath = GLib.build_filenamev([GLib.get_user_cache_dir(), 'isle']);
+        const file = this._systemCssFile ??= Gio.File.new_for_path(GLib.build_filenamev([dirPath, 'system-theme.css']));
+        if (css === this._lastSystemCss && theme === this._lastSystemTheme && this._systemCssLoaded)
+            return;
+        this._applyingSystemCss = true;
+        try {
+            try {
+                theme.unload_stylesheet(file);
+            } catch {
+                // Not loaded yet.
+            }
+            this._lastSystemCss = null;
+            this._lastSystemTheme = null;
+            this._systemCssLoaded = false;
+            GLib.mkdir_with_parents(dirPath, 0o700);
+            file.replace_contents(new TextEncoder().encode(css), null, false, Gio.FileCreateFlags.REPLACE_DESTINATION, null);
+            theme.load_stylesheet(file);
+            this._lastSystemCss = css;
+            this._lastSystemTheme = theme;
+            this._systemCssLoaded = true;
+        } catch (e) {
+            this._lastSystemCss = null;
+            this._lastSystemTheme = null;
+            this._systemCssLoaded = false;
+            console.warn(`Isle: system theme stylesheet failed: ${e.message}`);
+        } finally {
+            this._applyingSystemCss = false;
+        }
+    }
+
+    /** The island in Isle's black, glass, or system theme (see theme.js). */
     _syncTheme() {
-        Theme.setTheme(this._settings.get_string('island-theme'), this._settings.get_int('glass-tint'));
+        const themeName = this._settings.get_string('island-theme');
+        const tint = this._settings.get_int('glass-tint');
+        const system = themeName === 'system' ? this._readSystemTheme() : null;
+        const palette = system?.palette ?? null;
+        Theme.setTheme(themeName, tint, palette);
+        this._syncSystemStylesheet(palette);
+        if (palette) {
+            const summary = `${palette.scheme}:${Theme.rgbHex(palette.surface)}:${Theme.rgbHex(palette.card)}:${Theme.rgbHex(palette.fg)}:${Theme.rgbHex(palette.accent)}:${system.probedSurface}`;
+            if (summary !== this._lastPaletteLog) {
+                this._lastPaletteLog = summary;
+                console.log(`Isle: system theme (${summary})`);
+            }
+        } else {
+            this._lastPaletteLog = null;
+        }
         for (const island of [this._island, ...this._mirrors.map(mirror => mirror.island)])
             this._styleIsland(island);
         // An agent's alert glows in the new theme's colours on the copies too.
@@ -1514,11 +1695,21 @@ export class Controller {
     /** The theme on `island` (the island, or a copy of it on another display): its style, shape and parts. */
     _styleIsland(island) {
         const see = Theme.translucent();
+        const isSystem = Theme.isSystem();
+        const isLight = Theme.isLight();
         // The controls follow the tint in three steps (CSS can't blend): clear, middle, and dark like GNOME's menus.
         const tint = see && this._settings.get_string('island-theme') === 'glass'
             ? this._settings.get_int('glass-tint') : 0;
-        for (const [name, on] of [['isle-translucent', see], ['isle-accent-system', see && HAS_ACCENT],
-            ['isle-glass-mid', see && tint >= 34 && tint < 67], ['isle-glass-dark', see && tint >= 67]]) {
+        for (const [name, on] of [
+            ['isle-translucent', see],
+            ['isle-system', isSystem],
+            ['isle-system-palette', isSystem && Boolean(this._systemCssLoaded)],
+            ['isle-light', isLight],
+            ['isle-system-dark', isSystem && !isLight],
+            ['isle-accent-system', (see || (isSystem && !this._systemCssLoaded)) && HAS_ACCENT],
+            ['isle-glass-mid', see && tint >= 34 && tint < 67],
+            ['isle-glass-dark', see && tint >= 67],
+        ]) {
             if (on)
                 island.add_style_class_name(name);
             else
@@ -3548,7 +3739,9 @@ export class Controller {
     // A command the AI wants run waits for Run or Deny: on its card while the island shows the assistant,
     // else in an alert. Resolves true for Run, false for Deny, and 'unanswered' after APPROVAL_MS.
     _decide(action) {
-        return new Promise(resolve => this._installDeciding(action, resolve, APPROVAL_MS));
+        return new Promise(resolve => {
+            this._installDeciding(action, resolve, APPROVAL_MS);
+        });
     }
 
     _installDeciding(action, resolve, timeoutMs) {
@@ -3939,6 +4132,25 @@ export class Controller {
             monitor.remove_watch(this._activeWatch);
 
         this._settingsChanged.forEach(id => this._settings.disconnect(id));
+        if (this._systemThemeIdle) {
+            GLib.Source.remove(this._systemThemeIdle);
+            this._systemThemeIdle = 0;
+        }
+        this._desktopChanged?.forEach(id => this._desktop.disconnect(id));
+        this._desktopChanged = null;
+        if (this._userThemeChanged)
+            this._userTheme?.disconnect(this._userThemeChanged);
+        this._userThemeChanged = 0;
+        this._userTheme = null;
+        if (this._shellThemeChanged)
+            St.ThemeContext.get_for_stage(global.stage).disconnect(this._shellThemeChanged);
+        this._shellThemeChanged = 0;
+        this._syncSystemStylesheet(null);
+        this._systemCssFile = null;
+        this._lastSystemTheme = null;
+        this._systemCssLoaded = false;
+        this._lastPaletteLog = null;
+        this._desktop = null;
         Main.layoutManager.disconnect(this._monitorsChanged);
         this._panelBoxesChanged.forEach(([box, id]) => box.disconnect(id));
         this._releaseScanout();
@@ -4038,6 +4250,25 @@ export class Controller {
         for (const watch of [this._idleWatch, this._batteryIdleWatch, this._activeWatch].filter(Boolean))
             monitor.remove_watch(watch);
         this._settingsChanged?.forEach(id => this._settings.disconnect(id));
+        if (this._systemThemeIdle) {
+            GLib.Source.remove(this._systemThemeIdle);
+            this._systemThemeIdle = 0;
+        }
+        this._desktopChanged?.forEach(id => this._desktop.disconnect(id));
+        this._desktopChanged = null;
+        if (this._userThemeChanged)
+            this._userTheme?.disconnect(this._userThemeChanged);
+        this._userThemeChanged = 0;
+        this._userTheme = null;
+        if (this._shellThemeChanged)
+            St.ThemeContext.get_for_stage(global.stage).disconnect(this._shellThemeChanged);
+        this._shellThemeChanged = 0;
+        this._syncSystemStylesheet(null);
+        this._systemCssFile = null;
+        this._lastSystemTheme = null;
+        this._systemCssLoaded = false;
+        this._lastPaletteLog = null;
+        this._desktop = null;
         if (this._monitorsChanged)
             Main.layoutManager.disconnect(this._monitorsChanged);
         this._panelBoxesChanged?.forEach(([box, id]) => box.disconnect(id));

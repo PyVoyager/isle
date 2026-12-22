@@ -13,16 +13,15 @@ import * as Format from '../format.js';
 import {_, pgettext} from '../i18n.js';
 import {PROVIDER_ORDER, pageOrder} from '../pageOrder.js';
 import * as Palette from '../palette.js';
+import * as Theme from '../theme.js';
 import {icon, label, slideBy} from '../widgets.js';
 import {Page} from './page.js';
 
 /** A limit warns (an alert) and then turns red at these shares; Settings may move them (see `setMarks`). */
 const MARKS = {warn: 80, critical: 95};
 /** Each provider's colour, for its bars: its own (see palette.js). */
-const ACCENTS = Palette.AI;
-/** A provider's own id for its colour and logo: Antigravity's pools ("agy-argon") are Antigravity's. */
-const own = id => id.split('-')[0];
 const FALLBACK = Palette.BLUE;
+const accentOf = id => Theme.toneColor(own(id), {neutral: FALLBACK});
 
 /** With every plan on the page, Antigravity's pools as one plan: a limit for each pool, the one most used of its
  * windows, named short enough for a column ("Gemini 5h", "Claude/GPT wk"); one at a time. */
@@ -59,12 +58,15 @@ const css = ([r, g, b], alpha = 1) => `rgba(${Math.round(r * 255)}, ${Math.round
 const LOGOS = {claude: 'isle-claude', codex: 'isle-openai', grok: 'isle-grok', agy: 'isle-agy',
     opencode: 'isle-opencode', qwen: 'isle-qwen'};
 
+/** A provider's own id for its colour and logo: Antigravity's pools ("agy-argon") are Antigravity's. */
+const own = id => id.split('-')[0];
+
 /** The provider's logo, or a dot of its colour for one without (Home's card shows them too). */
 export function mark(id, size = 18) {
     if (LOGOS[own(id)])
         return new St.Icon({gicon: icon(LOGOS[own(id)]), icon_size: iconSize(size), style_class: 'isle-usage-logo', y_align: Clutter.ActorAlign.CENTER});
     const dot = new St.Widget({style_class: 'isle-usage-mark', y_align: Clutter.ActorAlign.CENTER});
-    dot.style = `background-color: ${css(ACCENTS[own(id)] ?? FALLBACK)};`;
+    dot.style = `background-color: ${css(accentOf(id))};`;
     return dot;
 }
 
@@ -165,7 +167,7 @@ class UsagePage extends Page {
             const most = provider.windows.reduce((a, b) => (b.percent > a.percent ? b : a));
             const shown = Math.round(Math.max(0, Math.min(100, most.percent)));
             return {id: provider.id, name: provider.name, share: shown / 100, percent: shown,
-                level: this._level(shown), accent: ACCENTS[own(provider.id)] ?? FALLBACK};
+                level: this._level(shown), accent: accentOf(provider.id)};
         });
     }
 
@@ -216,6 +218,12 @@ class UsagePage extends Page {
     clockChanged() {
         if (this.active)
             this._update();
+    }
+
+    /** Re-renders provider bars and marks when the theme changes. */
+    syncTheme() {
+        this._key = null;
+        this._update();
     }
 
     /** Rebuilds the card if its content changed, else just its times. */
@@ -355,7 +363,7 @@ class UsagePage extends Page {
 
     /** One provider's card: logo, name, plan and freshness, then up to three limits. */
     _content(provider) {
-        const accent = ACCENTS[own(provider.id)] ?? FALLBACK;
+        const accent = accentOf(provider.id);
         // At the top under the header, as every page's content, however little there is (a bin aligns only a child
         // that expands).
         const content = new St.BoxLayout({...VERTICAL, style_class: 'isle-usage-content', x_expand: true, y_expand: true,
@@ -425,7 +433,7 @@ class UsagePage extends Page {
             row.add_child(who);
             const limits = new St.BoxLayout({style_class: 'isle-usage-meters', x_expand: true, y_align: Clutter.ActorAlign.CENTER});
             limits.layout_manager.homogeneous = true;
-            this._limitsOf(provider, roomy ? 'row-roomy' : 'row', ACCENTS[own(provider.id)] ?? FALLBACK)
+            this._limitsOf(provider, roomy ? 'row-roomy' : 'row', accentOf(provider.id))
                 .forEach(limit => limits.add_child(limit));
             row.add_child(limits);
             rows.add_child(row);
@@ -448,7 +456,7 @@ class UsagePage extends Page {
                 head.add_child(label(provider.plan, 'isle-usage-plan-plain', {y_align: Clutter.ActorAlign.CENTER}));
             column.add_child(head);
             const limits = new St.BoxLayout({...VERTICAL, style_class: 'isle-usage-limits compact'});
-            this._limitsOf(provider, roomy ? 'column-roomy' : 'column', ACCENTS[own(provider.id)] ?? FALLBACK)
+            this._limitsOf(provider, roomy ? 'column-roomy' : 'column', accentOf(provider.id))
                 .forEach(limit => limits.add_child(limit));
             column.add_child(limits);
             columns.add_child(column);

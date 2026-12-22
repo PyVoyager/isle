@@ -18,7 +18,7 @@ import {effectPoint, shaderEffect} from './shader.js';
 import {pickBoxes} from './shapeRules.js';
 import {GENTLE, ISLAND, Spring, SpringDriver} from './spring.js';
 import * as Theme from './theme.js';
-import {fence, setEnabled, slideBy} from './widgets.js';
+import {fence, setEnabled, slideBy, syncIcon} from './widgets.js';
 
 
 /** Sideways speed (CSS px/s) `nudge` gives: a ~15 px stretch that springs back, as at a volume limit. */
@@ -1178,6 +1178,14 @@ export const Island = GObject.registerClass({
         const repaint = actor => {
             if (actor instanceof St.DrawingArea)
                 actor.queue_repaint();
+            else if (actor instanceof St.Icon)
+                syncIcon(actor);
+            else if (actor instanceof St.Entry) {
+                if (actor.primary_icon)
+                    syncIcon(actor.primary_icon);
+                if (actor.secondary_icon)
+                    syncIcon(actor.secondary_icon);
+            }
             actor.syncTheme?.();
             if (actor._isleDisabled)
                 setEnabled(actor, false);

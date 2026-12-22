@@ -69,3 +69,11 @@ test('the white follows the writing and catches up', () => {
     assert.equal(reveal.lit, false);
     assert.equal(reveal.step(1), false);
 });
+
+test('glowColor and glowMarkup support a dark base ink for light themes', () => {
+    const darkBase = [0x1c / 255, 0x1c / 255, 0x21 / 255];
+    assert.equal(glowColor(COLORS, 0, 0, darkBase), '#1c1c21');
+    const lit = glowMarkup('hello', 0, COLORS, darkBase);
+    assert.doesNotMatch(lit, /#ffffff/i);
+    assert.match(lit, /foreground="#[0-9a-f]{6}"/);
+});

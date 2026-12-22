@@ -549,10 +549,11 @@ export default class IslePreferences extends ExtensionPreferences {
             ['ru', 'Русский'],
             ['en', 'English'],
         ]));
-        look.add(choiceRow(settings, 'island-theme', _('Island'), _('Black, glass, or clear glass that shows what is behind it, blurred'), [
+        look.add(choiceRow(settings, 'island-theme', _('Island'), _('Black, glass, clear glass, or following the system theme'), [
             ['black', _('Black')],
             ['glass', _('Glass')],
             ['clear', _('Clear Glass')],
+            ['system', _('As system')],
         ]));
         look.add(glassRow(settings, window));
         look.add(choiceRow(settings, 'island-shape', _('Shape'), _('Joined to the top of the screen, or floating free'), [

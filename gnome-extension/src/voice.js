@@ -26,6 +26,7 @@ import {plainBody} from './notifications.js';
 import {Surge} from './spring.js';
 import {screenshotAttachment} from './thumbnails.js';
 import {Reveal, glowMarkup, visibleLength} from './textGlow.js';
+import * as Theme from './theme.js';
 import {cornerClose, icon, iconButton, pillButton, revealClose, wrapLines} from './widgets.js';
 
 
@@ -529,11 +530,20 @@ export const VoiceView = GObject.registerClass({
     /** Sets the answer's text, its newest words in colour while the white has not caught up. */
     _paintAnswer() {
         const {markup} = this._answer;
-        const shown = this._reveal.lit ? glowMarkup(markup, this._reveal.head, this._face.bot.palette?.glow) : markup;
+        const shown = this._reveal.lit ? glowMarkup(markup, this._reveal.head, this._face.bot.palette?.glow, Theme.ink()) : markup;
         if (shown === this._answer.shown)
             return;
         this._answer.shown = shown;
         this._text.clutter_text.set_markup(shown);
+    }
+
+    /** Re-renders answer markup when the theme changes. */
+    syncTheme() {
+        if (!this._answer)
+            return;
+        this._answer.markup = answerMarkup(this._answer.text);
+        this._answer.shown = null;
+        this._paintAnswer();
     }
 
     // The command card as isled has it. Once over, it stays until the next request; in an open

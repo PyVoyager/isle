@@ -17,6 +17,7 @@ import {words} from './daemonWords.js';
 import * as Format from './format.js';
 import {_, N_} from './i18n.js';
 import {Picture, icon, iconButton, playMotion, slideBy, wrapLines} from './widgets.js';
+import * as Theme from './theme.js';
 
 /** The little face beside its answers, in CSS pixels (see `px`). */
 const FACE_SIZE = 18;
@@ -177,12 +178,13 @@ class Sweep extends St.DrawingArea {
         cr.arc(r, r, r, Math.PI / 2, 1.5 * Math.PI);
         cr.arc(width - r, r, r, -Math.PI / 2, Math.PI / 2);
         cr.closePath();
-        cr.setSourceRGBA(1, 1, 1, 0.1);
+        const [ir, ig, ib] = Theme.ink();
+        cr.setSourceRGBA(ir, ig, ib, 0.12);
         cr.fillPreserve();
         const at = (this._time * 0.55) % 1.4 - 0.2;
         const light = new Cairo.LinearGradient(0, 0, width, 0);
-        for (const [offset, alpha] of [[at - 0.22, 0], [at, 0.85], [at + 0.22, 0]])
-            light.addColorStopRGBA(Math.max(0, Math.min(1, offset)), 1, 1, 1, alpha);
+        for (const [offset, alpha] of [[at - 0.22, 0], [at, 0.78], [at + 0.22, 0]])
+            light.addColorStopRGBA(Math.max(0, Math.min(1, offset)), ir, ig, ib, alpha);
         cr.setSource(light);
         cr.fill();
         cr.$dispose();
@@ -195,9 +197,10 @@ export function answerMarkup(text) {
     return text.replace(/\[([^\]\n]+)\]\((?:https?:\/\/|www\.)[^)\s]+\)/g, '$1').split('\n').map(line => {
         const bullet = /^\s*[-*•]\s+/;
         const listed = bullet.test(line);
+        const codeBg = Theme.isLight() ? 'background="#000000" bgalpha="8%"' : 'background="#ffffff" bgalpha="12%"';
         // Code spans first, as written; bold only in the words between them, so the markup always nests.
         const body = (listed ? line.replace(bullet, '') : line).split(/(`[^`]+`)/).map((part, i) => i % 2
-            ? `<span font_family="monospace" background="#ffffff" bgalpha="12%">${GLib.markup_escape_text(part.slice(1, -1), -1)}</span>`
+            ? `<span font_family="monospace" ${codeBg}>${GLib.markup_escape_text(part.slice(1, -1), -1)}</span>`
             : GLib.markup_escape_text(part, -1).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')).join('');
         return listed ? `  •  ${body}` : body;
     }).join('\n');
@@ -213,6 +216,15 @@ const SHELL = {
     joiner: ['#ff6482', 100],
     word: ['#ffffff', 86],
 };
+const SHELL_LIGHT = {
+    prompt: ['#1d1d1f', 50],
+    root: ['#b25000', 100],
+    program: ['#1d1d1f', 100],
+    flag: ['#1d1d1f', 58],
+    quoted: ['#006b99', 100],
+    joiner: ['#c41e4a', 100],
+    word: ['#1d1d1f', 88],
+};
 /** A span of `text` in one of SHELL's colours (Pango wants its alpha apart). */
 const span = ([color, alpha], text, bold = false) =>
     `<span foreground="${color}" fgalpha="${alpha}%"${bold ? ' weight="bold"' : ''}>${text}</span>`;
@@ -220,28 +232,29 @@ const JOINERS = new Set(['|', '||', '&&', ';', '>', '>>', '<', '2>&1']);
 
 /** `command` as Pango markup: the program bright, sudo amber, flags dim, links and quotes blue, pipes pink. */
 export function shellMarkup(command) {
+    const palette = Theme.isLight() ? SHELL_LIGHT : SHELL;
     let first = true;
     const words = command.split(/(\s+)/).map(word => {
         if (/^\s+$/.test(word) || !word)
             return word;
         const text = GLib.markup_escape_text(word, -1);
-        let color = SHELL.word;
+        let color = palette.word;
         if (JOINERS.has(word)) {
-            color = SHELL.joiner;
+            color = palette.joiner;
             first = true;
         } else if (word === 'sudo' || word === 'pkexec') {
-            color = SHELL.root;
+            color = palette.root;
         } else if (first) {
-            color = SHELL.program;
+            color = palette.program;
             first = false;
         } else if (word.startsWith('-')) {
-            color = SHELL.flag;
+            color = palette.flag;
         } else if (/^["']|:\/\//.test(word)) {
-            color = SHELL.quoted;
+            color = palette.quoted;
         }
-        return span(color, text, color === SHELL.program);
+        return span(color, text, color === palette.program);
     });
-    return `${span(SHELL.prompt, '$')} ${words.join('')}`;
+    return `${span(palette.prompt, '$')} ${words.join('')}`;
 }
 
 /** What to know about a command, in its colour: an icon and a few words. */
@@ -402,6 +415,12 @@ export const CommandCard = GObject.registerClass({
     /** The card's state as last set. */
     get status() {
         return this._state;
+    }
+
+    /** Re-applies shell syntax colours when the theme changes. */
+    syncTheme() {
+        if (this._commandText)
+            this._command.clutter_text.set_markup(shellMarkup(this._commandText));
     }
 
     // Stop; for a package manager, a second press within STOP_ARMED_MS, with a line on why.
@@ -707,6 +726,7 @@ export const ChatView = GObject.registerClass({
             const command = label('', 'isle-chat-command-text', {x_expand: true, y_align: Clutter.ActorAlign.CENTER});
             command.clutter_text.set_markup(shellMarkup(item.command));
             command.clutter_text.ellipsize = Pango.EllipsizeMode.END;
+            row.syncTheme = () => command.clutter_text.set_markup(shellMarkup(item.command));
             row.add_child(copyButton(command, () => item.command, () => this._copied()));
             if (text) {
                 const status = new St.BoxLayout({style_class: `isle-card-status isle-chat-command-status ${styleClass}`});
@@ -726,6 +746,7 @@ export const ChatView = GObject.registerClass({
         copyable(text, () => this._copied(), () => this.emit('settled'), rest);
         text.clutter_text.set({line_wrap: true, line_wrap_mode: Pango.WrapMode.WORD_CHAR, ellipsize: Pango.EllipsizeMode.NONE});
         text.clutter_text.set_markup(answerMarkup(shown));
+        row.syncTheme = () => text.clutter_text.set_markup(answerMarkup(shown));
         row.add_child(text);
         return row;
     }
