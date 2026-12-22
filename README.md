@@ -22,6 +22,21 @@ your screen.
 
 </div>
 
+> [!NOTE]
+> **About this fork (`PyVoyager/isle`, based on upstream `v1.9.1`):**
+> - **Russian localization & live language switch:** full Russian UI (`po/ru.po`) with instant switching in Settings (System / English / Russian) without restarting GNOME Shell.
+> - **System GNOME theme (`As system`):** adapts surface, ink, cards, borders, icons and accent colour to the active GNOME light/dark scheme and shell theme.
+> - **Configurable low-battery alert:** adjustable threshold (`battery-low-level`) with reliable plug/unplug alerts.
+> - **Assistant polish:** filters common Russian Whisper subtitle hallucinations and resets Pi retry drafts cleanly.
+>
+> **Install this fork from source on GNOME** (requires Rust 1.92+, `gettext` for translations, and optional GTK 4 / cmake / libclang / Vulkan dev packages):
+> ```sh
+> git clone https://github.com/PyVoyager/isle.git
+> cd isle
+> ./install.sh
+> ```
+> The upstream `get.sh` command below installs official upstream builds rather than this fork.
+
 Isle turns the middle of the top of your screen into a small black notch. It is a GNOME Shell extension on Linux and an
 app of its own on Windows. Closed, it shows the time and what is going on: a song, a timer, a call. Rest the pointer on
 it and it opens into a panel with a tab for each page. Volume, charging, notifications and other alerts show there too,
